@@ -697,6 +697,7 @@ Choose a case, then a run, and save an **immutable report version**. A report re
 | Button | What it does | When to use it | How to use it |
 |---|---|---|---|
 | Case cards (Which case is this report for?) | Each card shows the study type, number of runs and reports. | To pick the case. | Click a card. |
+| Left and right arrow buttons (above the case cards, with the case count) | Slide the row of case cards sideways. The row also scrolls with the mouse wheel, trackpad swipe, touch or the keyboard arrow keys. | When you have many cases and the one you want is off-screen. | Click the right arrow to move forward and the left arrow to go back. An arrow is greyed out when you reach that end. The selected case scrolls into view by itself. |
 | Saved analysis run (3D) / Study image and Saved run (2D) | Chooses what to report on. | To pick the run. | Select it. |
 | Open the full analysis / Back to Image Review | Goes to the analysis page. | To check the result first. | Click it. |
 | Preview PDF | Shows the PDF in the page. | To check it before downloading. | Click it. |
