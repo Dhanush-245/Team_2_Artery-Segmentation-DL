@@ -1,0 +1,28 @@
+{
+  "schema_version": "corovision.operating-point-candidate.v1",
+  "updated_at": "2026-11-29",
+  "task": "stenosis",
+  "status": "development_selected_unconfirmed",
+  "dataset": {"name": "ARCADE", "version": null, "split": "validation", "patient_independence_verified": null},
+  "samples": 200,
+  "protocol": "Predeclared R-01 gates over 15 candidate score thresholds on the 200-image ARCADE validation split; thresholds 0.50, 0.55 and 0.60 passed every gate and 0.60 was chosen by the precision-first rule. Same checkpoint as the served detector.",
+  "metrics": [
+    {"name": "Official ARCADE F1", "value": 0.5013, "unit": "ratio", "aggregation": "ARCADE challenge scorer", "definition": "ARCADE challenge stenosis F1"},
+    {"name": "Precision", "value": 0.4442, "unit": "ratio", "aggregation": "instance, IoU-matched", "definition": "TP / (TP+FP)"},
+    {"name": "Recall", "value": 0.4901, "unit": "ratio", "aggregation": "instance, IoU-matched", "definition": "TP / (TP+FN)"},
+    {"name": "False positives per image", "value": 1.245, "unit": "count", "aggregation": "instances / image", "definition": "FP / images"},
+    {"name": "Pixel Dice", "value": 0.6090, "unit": "ratio", "aggregation": "pooled union", "definition": "2 × intersection / (prediction size + reference size)"}
+  ],
+  "operating_point": {
+    "score_threshold": 0.6,
+    "mask_threshold": 0.5,
+    "decision": "CANDIDATE only. Score 0.60 / mask 0.50 passed all development gates and was selected by the precision-first rule, but it was chosen on the same validation split and has not been confirmed on independent data. The served application keeps its frozen operating point."
+  },
+  "audit_reference": "AUD-20261123-0022",
+  "limitations": [
+    "Selected and scored on the same development-exposed validation split; the estimate is optimistic until confirmed independently.",
+    "The ARCADE protected test split was already used once at the frozen operating point and cannot confirm this selection.",
+    "Not connected to inference: the application continues to use the frozen threshold until independent confirmation exists.",
+    "Research output only; not clinical validation."
+  ]
+}

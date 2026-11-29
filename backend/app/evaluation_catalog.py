@@ -110,9 +110,38 @@ def external_runs():
     }]
 
 
+CANDIDATE_FILE = RELEASES / "operating_point_candidate_20261129.json"
+
+
+def candidate_runs():
+    """Development-selected operating point (T-02): shown as evidence, never wired into inference."""
+    if not CANDIDATE_FILE.is_file():
+        return []
+    raw = CANDIDATE_FILE.read_bytes()
+    data = json.loads(raw)
+    stenosis = next(m for m in RELEASE["models"] if m["task"] == "stenosis")
+    return [{
+        "id": f'{RELEASE["version"]}:stenosis:operating-point-candidate',
+        "record_type": "operating_point_candidate_report",
+        "model": {"architecture": stenosis["architecture"], "version": RELEASE["version"],
+                  "checkpoint_sha256": stenosis["sha256"], "checkpoint_reference": stenosis["filename"]},
+        "task": "stenosis_masks", "dataset": data["dataset"], "dimension": "2D",
+        "sample_counts": {"images": data["samples"], "patients": None, "studies": None, "excluded": None},
+        "metrics": data["metrics"],
+        "protocol": {"id": None, "description": data["protocol"], "independent_final_test": False},
+        "evaluated_at": None, "runtime_seconds": None, "hardware": None,
+        "approval_status": None, "reviewer_status": None,
+        "source": f"ml/releases/{CANDIDATE_FILE.name}", "training_history": [], "training_config": None,
+        "prediction_artifacts": [], "sample_evaluations": [], "limitations": data["limitations"],
+        "operating_point": data["operating_point"],
+        "evidence_source": {"file": f"ml/releases/{CANDIDATE_FILE.name}", "sha256": hashlib.sha256(raw).hexdigest(),
+                            "report": data["audit_reference"], "report_sha256": hashlib.sha256(raw).hexdigest()},
+    }]
+
+
 def catalog():
     release = evaluation_runs()
-    runs = release + external_runs()
+    runs = release + external_runs() + candidate_runs()
     return {"runs": runs, "summary": {
         "evaluated_models": len(release), "imported_evaluation_records": len(runs),
         "approved_models": None, "experimental_models": None, "running_experiments": None,

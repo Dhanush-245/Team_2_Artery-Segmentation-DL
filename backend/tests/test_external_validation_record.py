@@ -17,3 +17,15 @@ def test_external_record_is_separate_and_labelled():
     # ARCADE records keep Dice and IoU first and are untouched by the external record.
     arcade = [r for r in runs if r["record_type"] == "imported_release_validation_report"]
     assert len(arcade) == 2 and all(r["metrics"][0]["name"] == "Dice" for r in arcade)
+
+
+def test_operating_point_candidate_is_labelled_and_not_connected():
+    runs = [r for r in catalog()["runs"] if r["record_type"] == "operating_point_candidate_report"]
+    assert len(runs) == 1
+    run = runs[0]
+    assert run["operating_point"]["score_threshold"] == 0.6
+    assert "CANDIDATE" in run["operating_point"]["decision"]
+    assert run["protocol"]["independent_final_test"] is False
+    from app.trained_release import RELEASE
+    assert next(m for m in RELEASE["models"] if m["task"] == "stenosis")["score_threshold"] != 0.6
+    assert any("Not connected to inference" in text for text in run["limitations"])
