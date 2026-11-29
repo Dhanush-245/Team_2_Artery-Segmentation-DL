@@ -283,7 +283,7 @@
       "id": "explainability",
       "title": "Explainability faithfulness",
       "status": "Partial evidence",
-      "detail": "Raw 2D Grad-CAM passed recorded controls. Other 2D maps and volumetric attribution retain failed or partial controls."
+      "detail": "Raw 2D Grad-CAM passed recorded controls. Other 2D maps retain failed or partial controls. 3D Grad-CAM and Grad-CAM++ passed deletion and insertion on 10 of 10 ImageCAS validation cases (development data); the external ASOCA check on two cases was mixed and 3D randomization was not run."
     },
     {
       "id": "hosted_operations",
