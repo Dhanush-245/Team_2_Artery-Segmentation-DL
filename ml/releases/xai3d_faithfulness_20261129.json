@@ -1,0 +1,112 @@
+{
+  "schema_version": "corovision.xai3d-faithfulness.v1",
+  "updated_at": "2026-11-29",
+  "task": "3d_explainability_faithfulness",
+  "dataset": {
+    "name": "ImageCAS",
+    "version": null,
+    "split": "validation (first 10 of 150 cases)",
+    "patient_independence_verified": null
+  },
+  "samples": 10,
+  "model": {
+    "architecture": "3D U-Net (width 12), 128\u00b3",
+    "checkpoint_sha256": "b77271b1780f32100bc954ccbec2ac5c4efa54a10e0f5975b631924c8a2f553d",
+    "checkpoint_reference": "imagecas128.pt"
+  },
+  "protocol": "Forward-occlusion deletion/insertion on 4\u00d74\u00d74 blocks, gates 0.01/0.01, seed 20261122, applied to Grad-CAM and Grad-CAM++ at decoder block dec[1]. Run offline on Kaggle (T4 GPU, 1022 s) on the prepared 128\u00b3 validation volumes with the retained checkpoint. Evaluation only; no training.",
+  "metrics": [
+    {
+      "name": "Grad-CAM deletion gate (cases passing)",
+      "value": 10,
+      "unit": "count",
+      "aggregation": "of 10 cases",
+      "definition": "Cases where ranked deletion beats random deletion by at least 0.01 AUC"
+    },
+    {
+      "name": "Grad-CAM insertion gate (cases passing)",
+      "value": 10,
+      "unit": "count",
+      "aggregation": "of 10 cases",
+      "definition": "Cases where ranked insertion beats random insertion by at least 0.01 AUC"
+    },
+    {
+      "name": "Grad-CAM deletion advantage, mean",
+      "value": 0.966,
+      "unit": "AUC",
+      "aggregation": "mean over 10 cases",
+      "definition": "Random deletion AUC \u2212 ranked deletion AUC"
+    },
+    {
+      "name": "Grad-CAM deletion advantage, minimum",
+      "value": 0.518,
+      "unit": "AUC",
+      "aggregation": "minimum over 10 cases",
+      "definition": "Smallest per-case deletion advantage"
+    },
+    {
+      "name": "Grad-CAM insertion advantage, mean",
+      "value": 0.787,
+      "unit": "AUC",
+      "aggregation": "mean over 10 cases",
+      "definition": "Ranked insertion AUC \u2212 random insertion AUC"
+    },
+    {
+      "name": "Grad-CAM insertion advantage, minimum",
+      "value": 0.459,
+      "unit": "AUC",
+      "aggregation": "minimum over 10 cases",
+      "definition": "Smallest per-case insertion advantage"
+    },
+    {
+      "name": "Grad-CAM++ deletion gate (cases passing)",
+      "value": 10,
+      "unit": "count",
+      "aggregation": "of 10 cases",
+      "definition": "Cases where ranked deletion beats random deletion by at least 0.01 AUC"
+    },
+    {
+      "name": "Grad-CAM++ insertion gate (cases passing)",
+      "value": 10,
+      "unit": "count",
+      "aggregation": "of 10 cases",
+      "definition": "Cases where ranked insertion beats random insertion by at least 0.01 AUC"
+    },
+    {
+      "name": "Grad-CAM++ deletion advantage, mean",
+      "value": 0.58,
+      "unit": "AUC",
+      "aggregation": "mean over 10 cases",
+      "definition": "Random deletion AUC \u2212 ranked deletion AUC"
+    },
+    {
+      "name": "Grad-CAM++ deletion advantage, minimum",
+      "value": 0.222,
+      "unit": "AUC",
+      "aggregation": "minimum over 10 cases",
+      "definition": "Smallest per-case deletion advantage"
+    },
+    {
+      "name": "Grad-CAM++ insertion advantage, mean",
+      "value": 0.513,
+      "unit": "AUC",
+      "aggregation": "mean over 10 cases",
+      "definition": "Ranked insertion AUC \u2212 random insertion AUC"
+    },
+    {
+      "name": "Grad-CAM++ insertion advantage, minimum",
+      "value": 0.22,
+      "unit": "AUC",
+      "aggregation": "minimum over 10 cases",
+      "definition": "Smallest per-case insertion advantage"
+    }
+  ],
+  "audit_reference": "Kaggle notebook963606ea3e Version 6 (xai3d_results.json)",
+  "limitations": [
+    "Ten cases from the ImageCAS development validation split, the domain the model was trained and validated on; this does not show faithfulness on external data.",
+    "The earlier external ASOCA check (two cases) was mixed: one failed and one passed.",
+    "Model-randomization (sanity) test was not run for the 3D model.",
+    "Ranked deletion scores are negative because the vessel-logit target falls below zero when the highest-ranked blocks are removed; the advantage over random removal is still at least 0.22 in every case and method.",
+    "Explanation maps are research aids and do not establish clinical meaning."
+  ]
+}

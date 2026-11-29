@@ -25,7 +25,7 @@ export type ErrorAnalysis = { sample_id: string; category: string; matching_rule
 export type ModelApproval = { status: string; reviewer: string; reason: string; criteria_version: string; decided_at: string };
 export type EvaluationReport = { runs: EvaluationRun[]; research_only: boolean; summary: Record<string, number | string | null>; capabilities: Record<string, boolean> };
 export const DICE_IOU = (run: EvaluationRun) => run.metrics.filter(m => m.name === "Dice" || m.name === "IoU");
-export const metricText = (value: number | null | undefined) => value == null || !Number.isFinite(value) ? "Not recorded" : value.toFixed(4);
+export const metricText = (value: number | null | undefined) => value == null || !Number.isFinite(value) ? "Not recorded" : Number.isInteger(value) && Math.abs(value) > 1 ? String(value) : value.toFixed(4);
 export function comparable(a: EvaluationRun, b: EvaluationRun) {
   return a.task === b.task && a.dimension === b.dimension && a.dataset.name === b.dataset.name &&
     Boolean(a.dataset.version) && a.dataset.version === b.dataset.version && a.dataset.split === b.dataset.split &&

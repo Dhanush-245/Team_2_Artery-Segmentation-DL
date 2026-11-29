@@ -29,3 +29,13 @@ def test_operating_point_candidate_is_labelled_and_not_connected():
     from app.trained_release import RELEASE
     assert next(m for m in RELEASE["models"] if m["task"] == "stenosis")["score_threshold"] != 0.6
     assert any("Not connected to inference" in text for text in run["limitations"])
+
+
+def test_3d_xai_record_is_labelled_development_evidence():
+    from app.evaluation_catalog import catalog
+    run = next(r for r in catalog()["runs"] if r["id"] == "imagecas-3d-128:xai-faithfulness-10-cases")
+    assert run["dimension"] == "3D" and run["protocol"]["independent_final_test"] is False
+    gate = next(m for m in run["metrics"] if m["name"] == "Grad-CAM deletion gate (cases passing)")
+    assert gate["value"] == 10
+    text = " ".join(run["limitations"])
+    assert "development validation split" in text and "mixed" in text and "randomization" in text

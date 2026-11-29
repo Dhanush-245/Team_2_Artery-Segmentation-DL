@@ -139,9 +139,39 @@ def candidate_runs():
     }]
 
 
+XAI3D_FILE = RELEASES / "xai3d_faithfulness_20261129.json"
+
+
+def xai3d_runs():
+    """3D explainability faithfulness on development cases: evidence only, not part of inference."""
+    if not XAI3D_FILE.is_file():
+        return []
+    raw = XAI3D_FILE.read_bytes()
+    data = json.loads(raw)
+    digest = hashlib.sha256(raw).hexdigest()
+    return [{
+        "id": "imagecas-3d-128:xai-faithfulness-10-cases",
+        "record_type": "explainability_faithfulness_report",
+        "model": {"architecture": data["model"]["architecture"], "version": "imagecas-3d-128",
+                  "checkpoint_sha256": data["model"]["checkpoint_sha256"],
+                  "checkpoint_reference": data["model"]["checkpoint_reference"]},
+        "task": "3d_explainability_faithfulness", "dataset": data["dataset"], "dimension": "3D",
+        "sample_counts": {"images": None, "patients": None, "studies": data["samples"], "excluded": None},
+        "metrics": data["metrics"],
+        "protocol": {"id": "corovision-forward-occlusion-3d-v1", "description": data["protocol"],
+                     "independent_final_test": False},
+        "evaluated_at": None, "runtime_seconds": 1022.4, "hardware": "Kaggle GPU T4 x2",
+        "approval_status": None, "reviewer_status": None,
+        "source": f"ml/releases/{XAI3D_FILE.name}", "training_history": [], "training_config": None,
+        "prediction_artifacts": [], "sample_evaluations": [], "limitations": data["limitations"],
+        "evidence_source": {"file": f"ml/releases/{XAI3D_FILE.name}", "sha256": digest,
+                            "report": data["audit_reference"], "report_sha256": digest},
+    }]
+
+
 def catalog():
     release = evaluation_runs()
-    runs = release + external_runs() + candidate_runs()
+    runs = release + external_runs() + candidate_runs() + xai3d_runs()
     return {"runs": runs, "summary": {
         "evaluated_models": len(release), "imported_evaluation_records": len(runs),
         "approved_models": None, "experimental_models": None, "running_experiments": None,
