@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { Navigate, Route, Routes, useLocation, useNavigate } from "react-router-dom";
-import { request } from "./api";
+import { request, sessionIsRejected } from "./api";
 import LoadingScreen from "./components/LoadingScreen";
 import type { User } from "./AccountPanel";
 import LoginPage from "./auth/LoginPage";
@@ -174,19 +174,29 @@ function App() {
   useEffect(() => {
     if (!token) return;
     let active = true;
-    request<User>("/api/auth/me", token)
-      .then((profile) => {
-        if (active && token === activeTokenRef.current) setUser(profile);
-      })
-      .catch(() => {
-        if (!active || token !== activeTokenRef.current) return;
-        setDemoAccounts(forgetAccount(token));
-        sessionStorage.removeItem(TOKEN_KEY);
-        localStorage.removeItem(TOKEN_KEY);
-        clearAnalysisNavigation();
-        setToken("");
-      });
-    return () => { active = false; };
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const load = (attempt: number) => {
+      request<User>("/api/auth/me", token)
+        .then((profile) => {
+          if (active && token === activeTokenRef.current) setUser(profile);
+        })
+        .catch((cause: unknown) => {
+          if (!active || token !== activeTokenRef.current) return;
+          // A dropped request (page reload, flaky network, 5xx) must not sign the user out;
+          // retry a few times and only end the session when the server rejects the token.
+          if (!sessionIsRejected(cause) && attempt < 3) {
+            timer = setTimeout(() => load(attempt + 1), 800 * (attempt + 1));
+            return;
+          }
+          setDemoAccounts(forgetAccount(token));
+          sessionStorage.removeItem(TOKEN_KEY);
+          localStorage.removeItem(TOKEN_KEY);
+          clearAnalysisNavigation();
+          setToken("");
+        });
+    };
+    load(0);
+    return () => { active = false; if (timer) clearTimeout(timer); };
   }, [token]);
 
   if (!token) return <LoginPage capabilities={capabilities} capabilitiesLoaded={capabilitiesLoaded} handoff={handoff} onSession={startSession} />;
