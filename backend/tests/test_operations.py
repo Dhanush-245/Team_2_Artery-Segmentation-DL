@@ -30,6 +30,11 @@ def test_operations_permissions_privacy_headers_and_readiness(monkeypatch, caplo
         assert ready.json()['models']['3d'] in {'available', 'optional_checkpoint_unavailable'}
         monkeypatch.setattr(main, 'models_ready', lambda: False)
         assert client.get('/api/health/ready').status_code == 503
+        assert client.get('/health').status_code == 503  # short alias reports the same real readiness
+        monkeypatch.setattr(main, 'models_ready', lambda: True)
+        alias = client.get('/health')
+        assert alias.status_code == 200 and alias.headers['content-type'].startswith('application/json')
+        assert alias.json()['inference'] is True
         assert client.get('/api/admin/operations').status_code == 401
         suffix = uuid4().hex
         _, viewer = make_user(f'ops-viewer-{suffix}@example.org', 'viewer')

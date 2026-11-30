@@ -3528,6 +3528,7 @@ def liveness():
     return {'status': 'alive', 'research_only': True}
 
 
+@app.get('/health', include_in_schema=False)  # short alias for tunnels and uptime checks
 @app.get('/api/health/ready')
 def readiness(db: Session = Depends(get_db)):
     from fastapi.responses import JSONResponse
