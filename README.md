@@ -223,7 +223,7 @@ This branch is application-only: training notebooks, runners, queues and checkpo
 
 | Topic | Links |
 | :--- | :--- |
-| **Start here** | [Instruction Guide (PDF)](docs/CoroVision_AI_Instruction_Guide.pdf): clone, Docker, start-up, every section and button, complete control reference, and start-to-finish 2D and 3D workflows (Parts L and M) · [Instruction Guide (Markdown)](docs/INSTRUCTION_GUIDE.md) · [Project Report (PDF)](docs/CoroVision_AI_Project_Report.pdf): abstract, datasets, models, methods, results and limits |
+| **Start here** | [Instruction Guide (PDF)](docs/CoroVision_AI_Instruction_Guide.pdf): clone, Docker, start-up, every section and button and a complete control reference · [2D and 3D Case Guide (PDF)](docs/CoroVision_AI_2D_3D_Case_Guide.pdf): a separate start-to-finish guide for a 2D X-ray case and a 3D CTA case, with when to use each step and button · [Instruction Guide (Markdown)](docs/INSTRUCTION_GUIDE.md) · [Project Report (PDF)](docs/CoroVision_AI_Project_Report.pdf): abstract, datasets, models, methods, results and limits |
 | Product and scope | [Project scope](docs/PROJECT_SCOPE.md) · [Comprehensive PRD](docs/CoroVision_AI_Comprehensive_PRD_Infosys_Springboard_Team_2.md) |
 | Architecture and design | [Architecture](docs/ARCHITECTURE.md) · [Database schema](docs/PRD_DATABASE_SCHEMA.md) · [Wireframes](docs/WIREFRAMES.md) |
 | Workflows | [Frontend workflow](docs/FRONTEND_WORKFLOW.md) · [Role section map](docs/ROLE_SECTIONS_ROUTE_MATRIX_2026-10-16.md) |
