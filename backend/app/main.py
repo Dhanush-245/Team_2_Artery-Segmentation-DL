@@ -1520,7 +1520,7 @@ def prepare_case_volume(
     slice_index: int | None = Form(default=None), denoise: bool = Form(default=False),
     enhance: bool = Form(default=False),
     modality: Literal["CT", "CTA", "MRA"] | None = Form(default=None),
-    user: User = Depends(require_roles("researcher", "admin")), db: Session = Depends(get_db),
+    user: User = Depends(require_roles(*ROLE_IMAGE_UPLOADERS)), db: Session = Depends(get_db),
 ):
     """Separate 3D research export; never dispatch a volume to 2D inference."""
     from io import BytesIO
@@ -1673,7 +1673,7 @@ def create_volume_analysis(case_id: str, background: BackgroundTasks, file: Uplo
                            hu_confirmed: bool = Form(False), research_confirmed: bool = Form(False),
                            input_kind: Literal['medical_study','synthetic_fixture'] = Form('medical_study'),
                            model_key: Literal['imagecas','imagecasx','aorta_aligned'] | None = Form(None),
-                           user: User = Depends(require_roles('researcher', 'admin')),
+                           user: User = Depends(require_roles(*ROLE_IMAGE_UPLOADERS)),
                            db: Session = Depends(get_db)):
     from .volume_inference import JOB_SLOTS, MAX_UPLOAD_BYTES as VOLUME_UPLOAD_LIMIT, checkpoint_path, inspect_input
     from tempfile import TemporaryDirectory
@@ -1747,7 +1747,7 @@ def create_volume_analysis(case_id: str, background: BackgroundTasks, file: Uplo
 def create_dicom_volume_analysis(case_id: str, background: BackgroundTasks,
                                 files: list[UploadFile] = File(...),
                                 hu_confirmed: bool = Form(False), research_confirmed: bool = Form(False),
-                                user: User = Depends(require_roles('researcher', 'admin')),
+                                user: User = Depends(require_roles(*ROLE_IMAGE_UPLOADERS)),
                                 db: Session = Depends(get_db)):
     """Bound direct slice uploads, then reuse the authorized reconstruction pipeline."""
     from tempfile import TemporaryFile

@@ -118,9 +118,9 @@ function UploadCard({ record }: { record: CaseRecord }) {
       <button type="button" className={uploadMode === "inference" ? "active" : ""} onClick={() => setUploadMode("inference")}><strong>{record.modality === "XCA" ? "Case image preparation" : "Research volume workflow"}</strong><small>{uploadModeHint(record)}</small></button>
       {researcher && <button type="button" className={uploadMode === "dataset" ? "active" : ""} onClick={() => setUploadMode("dataset")}><strong>Research dataset</strong><small>Images paired with annotations for training and evaluation</small></button>}
     </fieldset>
-    {record.modality !== "XCA" ? <VolumeIntake key={record.id} caseId={record.id} token={token} readOnly={!researcher} anatomy={record.anatomy} inferenceEligible={volumeInferenceEligible(record)} />
+    {record.modality !== "XCA" ? <VolumeIntake key={record.id} caseId={record.id} token={token} readOnly={false} anatomy={record.anatomy} inferenceEligible={volumeInferenceEligible(record)} />
       : uploadMode === "dataset" ? <DatasetIntakeNote /> : <>
-        {record.anatomy === "coronary" && record.modalities?.includes("CTA") && <details><summary>Separate coronary CTA volume workflow</summary><VolumeIntake caseId={record.id} token={token} inferenceEligible readOnly={!researcher} /></details>}
+        {record.anatomy === "coronary" && record.modalities?.includes("CTA") && <details><summary>Separate coronary CTA volume workflow</summary><VolumeIntake caseId={record.id} token={token} inferenceEligible readOnly={false} /></details>}
         <ImageIntakeForm record={record} />
       </>}
     <CaseMetadata record={record} />

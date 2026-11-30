@@ -230,3 +230,26 @@ def test_epicardial_filter_keeps_components_on_the_heart_only():
     assert kept[90, 60, 30] and not kept[62, 114, 30]
     assert record['removed_voxels'] == int(mask[60:64, 112:116, 10:50].sum())
     assert [row['kept'] for row in record['components']].count(True) == 1
+
+
+def test_doctor_can_upload_a_volume_but_ml_engineer_cannot(tmp_path, monkeypatch):
+    source = nifti(tmp_path)
+    monkeypatch.setattr(volume,'checkpoint_path',lambda:source)
+    def fake_inference(path, output):
+        output.mkdir(parents=True)
+        (output/'overlay_0.png').write_bytes(b'fake-test-preview')
+        saved = nib.Nifti1Image(np.zeros((4,4,4),dtype=np.uint8), np.diag([1,1,2,1]))
+        saved.header.set_xyzt_units('mm')
+        nib.save(saved, output/'mask_source.nii.gz')
+        return {'model_id':'synthetic-test-stub','clinical_validated':False,'severity':None}
+    monkeypatch.setattr(volume,'run_inference',fake_inference)
+    with TestClient(main.app) as client:
+        suffix = uuid4().hex
+        _, doctor = make_user(f'volume-doctor-{suffix}@example.org','doctor')
+        _, ml = make_user(f'volume-ml-{suffix}@example.org','ml_engineer')
+        case = client.post('/api/cases',headers=doctor,json={'case_code':'VD-'+suffix,'modality':'CTA','anatomy':'coronary','intended_task':'volume_preparation'}).json()
+        base = f"/api/cases/{case['id']}/volumes/analyses"
+        files = {'file':('synthetic.nii.gz',source.read_bytes(),'application/gzip')}
+        confirms = {'hu_confirmed':'true','research_confirmed':'true'}
+        assert client.post(base,headers=ml,files=files,data=confirms).status_code == 403
+        assert client.post(base,headers=doctor,files=files,data=confirms).status_code == 202
