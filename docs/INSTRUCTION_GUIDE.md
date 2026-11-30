@@ -33,6 +33,7 @@ CoroVision AI is a research workspace for coronary artery segmentation, suspecte
 | H. Complete 3D walkthrough | A numbered run through a coronary CTA volume. |
 | I. Administration | Users, roles, case access, audit log and the Operations console. |
 | J. Help | Glossary, troubleshooting and responsible use. |
+| K. Complete control reference | Every remaining button, menu, field and panel: notification bell, Model Evaluation views, Evaluation Explorer, Experiment Lab, 2D and 3D viewer controls, case workflow, administration and the Operations console. |
 
 > **Tip.** Every button table in this guide has four columns: **Button** (the exact label on screen), **What it does**, **When to use it** and **How to use it**. Screenshots come from a demonstration installation. Case codes and numbers on your screen will differ.
 
@@ -269,7 +270,7 @@ The sidebar only lists what your role may use. If a section is missing, your rol
 |---|---|
 | Administrator | Administration Overview, Case Inventory, Data & Uploads, Severity Review, AI Analysis, Model Registry, Explainable AI, Reports, User Management, Roles & Permissions, Case Access, Audit Logs, Operations, Profile & Settings |
 | Medical Researcher | Research Overview, Research Cases, Data & Uploads, Analysis & Explainability, Model Evaluation, Explainable AI, Reports & Exports, Profile & Settings |
-| Doctor | Clinical Overview, Research Cases, Severity Review, Image Review, Explainable AI, Review Reports, Profile & Settings |
+| Doctor | Clinical Overview, Research Cases, Data & Uploads, Severity Review, Image Review, Explainable AI, Review Reports, Profile & Settings |
 | Technician / Data Operator | Dashboard, Case Intake, Data & Uploads, Image Inspection, Explainable AI, Reports, Profile & Settings |
 | ML Engineer | ML Overview, Model Evaluation, Profile & Settings |
 | Viewer / Student | Dashboard, Assigned Cases, Profile & Settings |
@@ -900,3 +901,271 @@ These sections are for administrators only. Every action here is recorded in the
 | Shared team workspace | docs/SHARED_CASE_WORKSPACE.md |
 | Architecture | docs/ARCHITECTURE.md |
 
+
+## Part K. Complete control reference (every remaining button, field and panel)
+
+Parts D to J describe the main screens. This part lists the smaller controls that sit inside them, so that nothing on screen is left unexplained. Controls appear only when your role, the case and the saved run allow them. A control that is greyed out or missing is usually a permission or a missing saved result, not a fault. Every table uses the same four columns as before.
+
+### K1. Notification bell (top bar)
+
+| Control | What it does | When to use it | How to use it |
+|---|---|---|---|
+| Bell icon | Opens the notification panel. A badge shows how many are unread. | To see case, review and system messages sent to you. | Click the bell. Click the same bell, or **Close notifications**, to shut it. |
+| Notification view (Inbox / Deleted) | Switches between current and deleted messages. | To find a message you removed, or to clear the inbox. | Click the view you want. The Deleted view says "No deleted notifications" when empty. |
+| Select All | Selects every notification currently shown. | Before a bulk action. | Tick it, or tick single rows. |
+| Selected notification actions: Mark as read | Marks the selected messages as read. | To clear the badge without deleting. | Select rows, then click it. |
+| Delete | Moves the selected messages to Deleted. | To tidy the inbox. | Select rows, then click Delete. |
+| Restore selected | Moves selected deleted messages back to the inbox. | After deleting by mistake. | Open the Deleted view, select, click Restore selected. |
+| Delete all | Moves every message shown in the inbox to Deleted. | To empty the inbox. | Click it. A confirmation appears. **Confirm delete** proceeds; **Keep notifications** cancels. |
+| Open case | Jumps to the case the message is about. | To act on the message. | Click it on a row. |
+| Close notifications | Closes the panel. | When finished. | Click it. |
+
+If an update fails the panel shows "Notifications could not be updated". Try again, and check your connection if it repeats.
+
+### K2. Model Evaluation: Model workspace views
+
+The Model Evaluation page has three views, chosen by the buttons under the heading (**Model workspace views**).
+
+| Control | What it does | When to use it | How to use it |
+|---|---|---|---|
+| Demonstration & verification | Known-truth demonstrations, the evidence ledger and downloads (see K3). | To see what the software has been shown to do. | Click the button. |
+| Model evaluation | The current application registry, saved evaluations, architecture comparison and monitoring. | To see which models are installed and how they scored. | Click the button. |
+| Training & validation | Training scope and limits, connected training release, held-out test report, Evaluation Explorer and Experiment Lab. | To understand where each number comes from and what it does not show. | Click the button. |
+
+Panels you will meet on these views, in the order they appear:
+
+| Panel | What it shows | How to read it |
+|---|---|---|
+| Registered models & deployment | Each task, its dataset, dimension, modality, installation state and checkpoint SHA-256. | The hash is the identity of the file. If it differs from a report's hash the report does not belong to that model. |
+| Deployment history | Which checkpoint was active and when. | Use it to confirm what produced an older run. |
+| Connected application models and datasets | Models the running server reports as available. | "No connected tasks reported" means the server has no model loaded for that task. |
+| Retained model results / Saved selection evidence | Recorded Dice, recall and the selection decisions, for example the rejected attention candidate. | Metrics belong to the stated split only. |
+| Architecture scope / Architecture comparison | Which architectures were tried and how they compare on the same task and metric. | Different tasks are never ranked against each other. |
+| Pinned release report explorer | The Evaluation Explorer (see K4). | Search, filter and open any recorded report. |
+| Instance-aware ARCADE evaluation | Official-style instance metrics for the stenosis detector. | These differ from the binary-mask pixel scores. |
+| Prepared-grid voxel-score studies | 3D voxel-level scores on the prepared grid. | Not per-scan confidence. |
+| Held-out test report | The protected test result of the stenosis detector. | Read together with its false-positive count. |
+| External experiment imports | Results imported from outside runs (see K5). | Imports never change active inference weights. |
+| Research evidence limitations / Training scope & limitations | Plain-language limits of the evidence. | Read before quoting any number. |
+| Model analytics (Evaluation, Comparison, Monitoring) | Bar and table views of validation Dice, task inventory and live monitoring. The metric menu offers Dice, IoU, precision, recall and F1. The task menu offers All tasks (labelled separately) or one task. | Choose a metric and a task, then read the table below the chart. Missing metrics are blank, not zero. |
+
+### K3. Demonstration & verification (Research Progress)
+
+| Control | What it does | When to use it | How to use it |
+|---|---|---|---|
+| Refresh evidence every 15 seconds | Reloads the evidence automatically. | To watch a change appear. | Tick or untick it. |
+| Download evidence | Saves evidence for the selected item. | To keep a record. | Click it on a card. |
+| Download JSON manifest | Saves the machine-readable identity of the demonstration set. | To prove which version was shown. | Click it. |
+| Download evidence ZIP | Saves the manifest and supporting files together. | To hand the evidence to a reviewer. | Click it. |
+| 2D and 3D measurement demonstrations | Tables of Fixture, Expected, Actual and Outcome for known diameters and controlled tubes. | To confirm the measurement code returns the right answer on known input. | Read the Outcome column. These are synthetic, not model predictions. |
+| Severity boundary demonstrations | Checks band edges of the research grading. | To see where one band stops and the next starts. | Read the table. |
+| Authoritative demonstration ledger | Module, implementation, evidence status, browser verification, report and the scientific limitation. | To see software status separately from scientific validation. | "Browser" stays false until a real browser run is recorded. |
+| Measured experiments, Matched development-validation results | Baseline against candidate on the same split. | To see whether a change helped. | Read the Metric, Baseline and Candidate columns. |
+| Recorded work | A list of explicitly recorded actions. | To follow what was done. | Read only. It is not a live agent feed. |
+
+### K4. Evaluation Explorer
+
+| Control | What it does | When to use it | How to use it |
+|---|---|---|---|
+| Evaluation workspace sections | Switches between the explorer's sections, including recall by expert grade, frame-level lesion detection and severity measurement. | To look at a different kind of evidence. | Click a section. |
+| Search records | Filters by model, task or dataset text. | To find one report. | Type in the box (placeholder "Model, task or dataset"). |
+| Task and Architecture menus | Narrow the list to one task or one architecture. | To compare like with like. | Choose a value, or "All tasks" and "All architectures". |
+| Sort | Orders by Architecture A to Z or by recorded Dice. | To rank within a view. | Choose a value. Dice order is not a ranking across tasks. |
+| Compare (tick boxes) | Marks two reports for comparison. | To see differences between a baseline and a candidate. | Tick two rows. Comparison is blocked unless task, dataset version, split, aggregation and protocol match. |
+| Inspect report | Opens a report's details. | To read provenance, operating point, training history and splits. | Click it on a row. |
+| Close details | Closes the open report. | To return to the list. | Click it. |
+| Previous and Next | Pages through the list. | When there are many records. | Click them. |
+| Export filtered report · JSON | Saves the filtered list as JSON. | To share exactly what you filtered. | Click it after filtering. |
+
+Records include the released models, external validation runs, the unconfirmed operating-point candidate and the ten-case 3D Grad-CAM faithfulness re-test. Each is labelled with its status. An "imported report" is not a newly executed evaluation, and no record here is an independent final test or a clinical performance claim.
+
+### K5. Experiment Lab
+
+| Control | What it does | When to use it | How to use it |
+|---|---|---|---|
+| Experiment lab sections | Overview, Training, Comparison, Datasets, Predictions, Errors, Approval and History. | To move through one imported experiment. | Click a section. |
+| Search imported experiments | Filters the list of imported experiments. | When several exist. | Type a name. |
+| Open experiment | Loads one experiment. | To inspect it. | Click it, or pick it in the menu. |
+| Download import schema / Download policy schema | Saves the JSON formats the importer expects. | Before preparing an import. | Click it. |
+| Create acceptance policy · JSON | Creates an immutable acceptance policy from a JSON file. | Before importing a candidate. The policy must exist first. | Choose the file. The message "Immutable acceptance policy created" confirms it. |
+| Import experiment JSON | Imports a result bundle. | To bring in an external training result. | Choose the file. Existing checkpoints are not changed and training is not started. |
+| Training charts | Learning curves with best-checkpoint and early-stop markers. | To see how training progressed. | Read only. No epochs are invented. |
+| Comparison (Select candidate, Baseline) | Shows candidate minus baseline for each metric. | To see a difference. | Pick both. It is blocked unless the protocols are identical. |
+| Datasets | Class distribution, annotation types, dataset counts and excluded samples with reasons. | To check the data. | Read only. Counts come from the imported manifest. |
+| Predictions: Overlay layer, Opacity, Zoom, Failure cases only, Previous sample, Next sample | Reviews stored predictions against the reference. Layers are prediction, reference, probability and difference when supplied. | To judge sample quality. | Choose a layer, drag opacity, step through samples. Tick **Failure cases only** to show errors. Scroll to pan when zoomed. |
+| Errors | Confusion matrix and sample-level errors. | To see what went wrong. | Read only. |
+| Review notes, Save sample review, Record this sample review | Appends your note and decision to the audit record. | To record a sample review. | Type notes and click save. |
+| Approval: Decision notes, Submit for review | Records approval or rejection. | When a policy has been met. | It needs an independent reviewer, a matching predeclared policy, passing thresholds and reviewed samples. Approval never activates a checkpoint. |
+| History | Import and review events. | To audit changes. | Read only. Times are import times. |
+| Export experiment report | Saves the experiment report. | To share it. | Click it. |
+
+### K6. AI Analysis, 2D: remaining controls
+
+| Control | What it does | When to use it | How to use it |
+|---|---|---|---|
+| 1 Image Review, 2 Explainable AI, 3 Severity Review, 4 Reports | The four stages of the analysis workflow (Analysis review report workflow). | To move between stages without losing your case. | Click a stage. |
+| Case, Study image, Saved analysis run | Three menus that choose what you inspect. | Always first. | Pick a case, then an image, then a run. |
+| Image layer | Chooses the layer drawn over the image. Options include localization, processed, overlay, centerline, contours, mask and probability, depending on what the run saved. | To inspect one output at a time. | Choose a layer. A layer missing from the list was not saved for this run. |
+| Zoom out, Zoom in, Reset view, Fit image to screen | Change the view of the image. A zoom menu offers Fit, 150%, 200% and 300%. | For fine detail. | Click, or choose a zoom value. |
+| Split compare, Layer shown right of the divider, Divider position | Shows two layers side by side with a draggable divider. | To compare, for example the image and the mask. | Turn on Split compare, choose the right-hand layer, drag or slide the divider. |
+| Overlay opacity | Fades the overlay. | When the overlay hides detail. | Drag the slider. |
+| Saved evidence layers | Lists the layers stored with the run. | To see exactly what exists. | Click an entry to show it. |
+| Selected evidence record | Chooses one saved evidence record. | To trace a layer to its record. | Pick it in the menu. |
+| Selected stenosis candidate / Saved stenosis candidate bounds | Lists candidate boxes with uncalibrated scores. | To pick a candidate to examine. | Click a candidate in the list or on the image. |
+| Clear selection | Removes the candidate highlight. | To see the whole image again. | Click it. |
+| Measure | Turns the measurement tool on or off. | To measure on the image. | Click it, then follow the prompts. |
+| XAI studio overlay opacity, Compare Grad-CAM methods | Fades the explanation overlay, and shows Grad-CAM and Grad-CAM++ together. | In the Explainable AI stage. | Drag the slider, or click the compare button. |
+| Analysis history: Earlier run, Later run | Two menus that compare runs of one image and show the difference. | After re-running an analysis. | Pick both runs. |
+| Image and preprocessing provenance | Case ID, image ID, source frame, pipeline version and calibration state. | To prove where a result came from. | Read only. |
+| Model candidates, not confirmed lesions | A reminder that scores are uncalibrated. | Always. | Read before interpreting. An empty candidate list does not rule out disease. |
+
+Other 2D panels:
+
+| Panel | What it does | When to use it | How to use it |
+|---|---|---|---|
+| Image explanation & visual evidence (Image explanation panels) | Gallery of saved explanation images. **Retry unavailable images** reloads failed tiles. **Download displayed image** saves the shown image. | To keep or inspect a panel. | Click a tile, then a button. |
+| Align two images of this case (Reference image, Alignment, Overlay view) | Aligns another frame to the selected one. Alignment is **Rigid** (shift and rotation) or **Affine** (adds scale). | When two frames of one case need overlaying. | Choose the reference image and the type, then read the overlay. Alignment is an estimate, so check it. |
+| Reviewer mask corrections and reference metrics (2D mask review) | **Paint foreground** and **Undo pixel** edit the saved prepared mask. **Correction reason** records why. Each save keeps the original prediction. | To fix a mask in review. | Click pixels, add a reason and save. |
+| Compare with a source-grid expert reference | **Binary source-grid PNG** and **Reference author and provenance**, then **Calculate reference metrics**. | When you have an expert mask on the same grid. | Upload the PNG, tick the confirmation, fill provenance and click Calculate. Distances are in source pixels. |
+| CADICA source grades | Separate research classification with candidate, source grade, raw score and bounds. | To see CADICA labels. | Read only. Not the same as the clinician categories. |
+| Vessel width profile (Saved path, minimum and maximum mask width, Download run-bound width evidence) | Mask width along an ordered path. | To check width change along a vessel. | Pick a path and read the chart. Source-pixel widths are not millimetres. |
+
+### K7. Severity Review: remaining controls
+
+| Control | What it does | When to use it | How to use it |
+|---|---|---|---|
+| Search review cases | Filters the review list by case, modality, anatomy, reviewer or status. | To find a case. | Type in the box. |
+| Review state | Filters by Awaiting review, Reviewed, Needs more evidence or All review-authorized cases. | To work through a queue. | Choose a state. |
+| Open evidence & assessment | Opens the case's evidence and the assessment form. | To review. | Click it on a row. |
+| Evidence run | Chooses which saved run your assessment belongs to. | When a case has several runs. | Pick a run. |
+| Review outcome | Reviewed observation only, Accepted for research review, Needs more evidence or follow-up, or Inadequate image or artifact. | To record your decision. | Choose one. |
+| Assessed severity | Unspecified, Insufficient evidence, None observed, Mild, Moderate or Severe. | To record your human grade. | Choose one. It is separate from model output. |
+| Protocol to review, Record researcher authorization, Deactivate research protocol | Authorises or switches off a research severity protocol. | Before measurement-based categories are shown. | Pick a protocol, tick the authorization and record it. Deactivate removes it. |
+| Calibrated measurement form: Candidate, Minimum local diameter (mm), Reference diameter (mm), Measurement frame, Reference segment identity, Measurement protocol identifier, Calibration evidence, Measurement source | Records reviewed millimetre measurements. | When you have calibrated values from a reviewed source. | Fill every field, tick that you reviewed the reference segment, and save. |
+| Candidate measurement summary | Minimum lumen against reference, narrowing, geometric path, quality and research band. | To read the result. | Read only. Source-pixel values are not millimetres. |
+| Try a synthetic lumen and severity example | Shows how the calculation works with invented diameters. | To learn the method. | Click it. Nothing is saved to a case or report. |
+
+### K8. Explainable AI (case panel)
+
+| Control | What it does | When to use it | How to use it |
+|---|---|---|---|
+| Explanation target | Chooses the candidate or segmentation target. | Before generating. | Pick a target. |
+| Method | Grad-CAM or Grad-CAM++. | To choose the attribution method. | Pick one. |
+| Limit to the candidate's predicted mask | Keeps attribution inside the candidate mask. | To reduce spill-over. | Tick it. |
+| Show candidate box | Draws the candidate box on the heatmap. | To locate the candidate. | Tick it. |
+| Generate | Creates a saved explanation. Needs analysis or review access. | When you want a heatmap. | Click it. Wait for "Saved". |
+| Deletion and Insertion | Faithfulness checks for this target. | To see whether the heatmap matters to the model. | Read the result. They run automatically. |
+| Model randomization | Checks that the heatmap changes when the model weights are scrambled. | To test explanation sanity. | Read the result. |
+| Target and provenance | Target, layer, target value, mask IoU, energy inside the mask, and image and heatmap SHA-256. | To trace the evidence. | Read only. |
+| Measurement and severity rationale | Shows the saved measurement for this candidate. | To link the heatmap to a measurement. | Read only. The heatmap is not a measurement. |
+
+### K9. AI Analysis, 3D: remaining controls
+
+**Source and preprocessing (Volume intake)**
+
+| Control | What it does | When to use it | How to use it |
+|---|---|---|---|
+| Source volume (.nii / .nii.gz) | Chooses the CT volume. | Always. | Choose a de-identified NIfTI in millimetres (32 million voxels or fewer). |
+| Or select a complete DICOM series | Chooses a whole DICOM series instead. | When you have DICOM. | Select every file of one series. |
+| I confirm original Hounsfield-unit CT intensities | Confirms the data are not normalised. | Required for analysis. | Tick it. |
+| Optional categorical mask (same source geometry) | Adds a label mask. | When you have one. | Choose the file. |
+| Optional fixed reference | Enables rigid registration. | To align to another volume. | Choose the reference. Registration is an estimate. |
+| Optional ROI x,y,z,width,height,depth (voxels) | Crops to a region. Example: 0,0,0,64,64,32. | To limit the volume. | Type six numbers. |
+| Target spacing x,y,z (mm) | Resamples. Blank keeps the original spacing. | To change voxel size. | Example 1,1,1. |
+| Optional 3D median denoising, Optional local contrast enhancement | Preparation filters. | Only if needed. | Tick them. Enhancement can change fine vessels. |
+| Volume upload progress | Shows the upload. | While uploading. | Wait for completion. |
+| Source validation checklist | Shows which checks passed. | Before running. | Read only. |
+
+**Results**
+
+| Control | What it does | When to use it | How to use it |
+|---|---|---|---|
+| 3D analysis history, Saved runs for this case | Table of Run, Date, Status, Model and Duration. **Open analysis viewer** opens one. | To return to a run. | Click Open. |
+| Saved analysis run, Open saved 3D analysis | Chooses and opens a saved result. | Always, to view a result. | Pick, then open. |
+| Viewer layout: Four panels, Single plane | Four linked panels, or one large plane. | For overview, or for detail. | Click one. |
+| Slice direction | Axial, coronal or sagittal. | To change the plane. | Choose one in single plane. |
+| Previous slice, Next slice, Slice position | Step through slices. | To scrub. | Click, drag, or use arrow keys (Shift steps ten). Scroll wheel also works over the image. |
+| Zoom out, Zoom in, Fit slice, Zoom out or in all MPR panels, Reset zoom and crosshair | Zoom and reset. | For detail. | Click. Double-click the image to centre it. |
+| Mask overlay opacity, Attribution overlay opacity | Fade the predicted mask and the explanation. | When one hides the other. | Drag the sliders. |
+| Rendering: Window (W), Level (L), presets | CT brightness and contrast. A preset menu offers named windows or Custom. | To see soft tissue or bone. | Choose a preset or type W and L. |
+| Slice PNG | Downloads the current slice. | To keep an image. | Click it. |
+| 3D surface: View direction, Rotate left or right, Tilt up or down, Zoom in or out, Fit vessel surface | Turn and zoom the vessel model. | To inspect the shape. | Click the arrows, or drag. Double-click resets. **Retry** reloads a failed surface. |
+| Predicted vessel mask, 3D surface opacity, Floor grid, Largest connected component, Disconnected fragments | Display options for the surface. | To judge fragments. | Tick or drag. |
+| Curved planar reformation (CPR): Path, Rotation about the vessel axis, CPR mask overlay opacity, Display proportions, Preserve physical proportions, Expand path to panel width, CPR PNG | Straightens one path. | To follow a vessel along its length. | Pick a path, rotate, change proportions. Enlarging does not add detail. |
+| CPR review: Minimum position (mm), Reference position (mm), Decision (Accept as vessel, Uncertain, Reject), Artery, Notes, Clear markers | Marks and judges a path. | To record your review. | Place markers, choose, add notes, save. Needs review access. |
+| Candidate measurements, Candidate cross-section comparison, Measurement marker legend, 3D measurement locations | Measurements at numbered places. Minimum and reference diameter and area, narrowing, and research grade. | To read measurements. | Click a candidate. Values are experimental, not validated. |
+| Review selected candidate measurements, Open CPR at selection | Jumps to the measurement or the CPR view. | To inspect a candidate. | Click. |
+| Model outputs: Source-grid mask (NIfTI), Unfiltered model mask, Probability volume, Result JSON | Downloads of model files. | To use outputs elsewhere. | Click a file. |
+| Segmentation review: Paint crosshair voxel, Erase crosshair voxel, Undo last voxel, Reason, Save, Saved versions | Corrects the mask. | To fix a mask. | Click a slice, paint or erase, add a reason and save. The original is always kept. |
+| Model evaluation: Source-aligned reference mask, Reference provenance, Dice, IoU, HD95, ASSD | Scores the run against an expert mask. | When you have a reference on the exact grid. | Upload a binary NIfTI (labels 0 and 1, up to 32 MiB), tick both confirmations, add provenance. |
+| Create report, 3D research report exports: Preview PDF, Previous page, Next page, Close preview, Generate new version, Advanced export details | Builds and previews the 3D report. | To produce a report. | Click Create report, then Preview PDF. Generate new version keeps earlier versions. |
+
+### K10. Case pages, workflow and sharing
+
+| Control | What it does | When to use it | How to use it |
+|---|---|---|---|
+| Case details fields (Patient ID pseudonym, Age band, Gender, Imaging modality, Source dataset or release, Source case or study reference, Scan date) | Describe the case without identifiers. | At intake. | Fill only de-identified values. |
+| Enable optional de-identified clinical context | Reveals Medical history, Risk factors and De-identified clinical notes. | Only for a permitted research purpose. | Tick it. It does not verify consent. |
+| Discard my edits and load the latest details | Resolves an edit conflict. | When another session changed the case. | Click it. |
+| Assign case access (User email or ID, Access level: Read, Review, Edit and upload) | Shares a case. | To add a collaborator. | Enter the email, pick a level, assign. |
+| Expert review: Decision, Assessed severity, Reviewer, Notes | Records a doctor's review. | In review. | Fill and save. It is not clinical validation. |
+| Workflow & handoffs: Case stage, Participating roles | Shows progress and who takes part. | To see what is next. | Read only. |
+| Submit reviewed report for approval, Approval notes, Request changes, Report history | Moves a report through approval. | After review. | Add notes and click. |
+| Case notes: Note category (General, Image quality, Model finding, Clinical review), Add a de-identified note, Post note | Shared team notes. | To communicate. | Pick a category, type, post. |
+| Delete case, Move case to Trash | Soft deletes a case. | To remove a case. | Type the case code to confirm. An administrator can restore it. |
+| Next: Assets | Moves to uploading images. | After creating a case. | Click it. |
+
+### K11. Viewer workspace (read-only role)
+
+| Control | What it does | When to use it | How to use it |
+|---|---|---|---|
+| View assigned cases | Opens your shared studies. | First step. | Click it. |
+| Search by case reference | Finds a study. | When you have several. | Type the reference. |
+| Assigned studies | The list of cases shared with you. | To open one. | Click a case. |
+| Case details | Case reference, scan date, image type, area, status and assigned doctor. | To read the record. | Read only. |
+| Recorded clinical results | Review status and the doctor's severity. | To read findings. | Read only. They are not a new diagnosis. |
+| Review your account details, Check account details | Opens your profile. | If nothing is shared. | Click it. |
+
+### K12. Administration: remaining controls
+
+| Control | What it does | When to use it | How to use it |
+|---|---|---|---|
+| Invite a user (Email address) | Sends an invitation. New accounts join as Viewer. | To add a person. | Type the email and send. |
+| Search accounts | Filters accounts by name, email, role or status. | In a long list. | Type. |
+| Filter audit events | Searches the loaded audit events by action or date. | To find an event. | Type. It searches only the loaded window. |
+| Case Trash, Restore | Lists deleted cases and restores one. | To undo a delete. | Click Restore. |
+| Access requests: Requested workspace, Purpose and eligibility, Submit access request | A person asks for a role. | To request access. | Choose Researcher, Doctor, Clinician or ML Engineer, explain, submit. Do not include patient details. |
+| Approve verified access, Reject request, Verification performed or rejection reason | An administrator decides. | To act on a request. | Write at least 20 characters, then click. |
+| Operational grants: Account, Action, Decision, Grant action, Revoke action, Authorization reason | Gives technicians and administrators separate permissions for analysis and uploads. | To delegate. | Pick an account, action and decision, add a reason without patient identifiers. You cannot authorise your own account. |
+
+**Operations console**
+
+| Control | What it does | When to use it | How to use it |
+|---|---|---|---|
+| Refresh, Auto-refresh (30 s) | Reloads the data. | To see now. | Click, or tick auto-refresh. |
+| Time range | 1, 6 or 24 hours. | To widen or narrow trends. | Choose one. |
+| Alerts firing now, Current signals, Readiness, Resources, Storage used, Free storage | Health at a glance. | Daily. | "All clear" means every check passes. |
+| Analysis jobs, Failed analyses (recent), Open AI Analysis jobs | Counts of pending, running, completed and failed jobs. | To spot stuck work. | Click the link to open the jobs. |
+| Sort routes: Busiest, Slowest, Most errors | Orders the API route table. | To find a slow route. | Choose one. |
+| Live API traffic, Requests, Errors, Server errors | Counters since the process started. | To see load. | Read only. They reset on restart. |
+| Trends: Show the latest 12 snapshots | Saved snapshots over time. | To see a pattern. | Read only. |
+| Search events, Filter by level (all, info, warning, error, critical) | Filters the event log. | To find an error. | Type a message or request ID, or choose a level. |
+| Download events (CSV) | Saves the event log. | To share it. | Click it. Entries hold counts, routes and request IDs, never patient data. |
+| Alert channels: In-app bell, Webhook, Send a test alert | Where alerts go. A test alert checks the route. | After configuring a webhook. | Click Send a test alert. Every active administrator is notified. |
+
+### K13. Quick answers to "which button do I use?"
+
+| I want to... | Use |
+|---|---|
+| See what the AI found on a 2D image | AI Analysis, 2D: choose Case, Study image and Saved analysis run. |
+| Compare two layers | Split compare. |
+| Fix an error in a mask | 2D Paint foreground, or 3D Segmentation review. |
+| Know why the AI highlighted a place | Explainable AI: choose target and method, then Generate. |
+| Record a doctor's grade | Severity Review: Review outcome and Assessed severity. |
+| Measure in millimetres | Calibrated measurement form in Severity Review, or 3D candidate measurements. |
+| Get a report | Reports & Exports, or Create report in 3D. |
+| Find a model's checksum | Model Evaluation: Registered models & deployment. |
+| Find where a score came from | Evaluation Explorer: Inspect report. |
+| Share a case | Assign case access. |
+| Clear the bell | Select All, then Mark as read. |
+| Check the system is healthy | Operations console. |

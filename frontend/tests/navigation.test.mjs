@@ -21,6 +21,8 @@ test('viewer and ML navigation do not acquire case operations', () => {
 
 test('professional sections retain explicit scope', () => {
   assert.equal(canOpenSection('uploads', 'researcher'), true);
+  assert.equal(canOpenSection('uploads', 'doctor'), true);
+  assert.equal(canOpenSection('uploads', 'clinician'), true);
   assert.equal(canOpenSection('reviews', 'researcher'), false);
   assert.equal(canOpenSection('reviews', 'clinician'), true);
   assert.equal(canOpenSection('reviews', 'doctor'), true);
