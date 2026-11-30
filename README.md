@@ -43,13 +43,13 @@ The original image is always kept. Preparation creates a derived copy and never 
 
 | Area | What it does |
 | :--- | :--- |
-| **Cases and uploads** | De-identified cases, metadata, DICOM frame or PDF page selection, ROI cropping, previews, case-level sharing. |
+| **Cases and uploads** | De-identified cases, metadata, DICOM frame or PDF page selection, ROI cropping, previews, case-level sharing. The 2D image form and the 3D volume form are available directly in a case's Assets tab (and in Data & Uploads) for roles that may upload. |
 | **Preprocessing** | Standard, noise reduction, contrast enhancement, or both. Originals and processing records are retained. |
 | **AI analysis** | 2D artery segmentation with suspected-stenosis candidates; 3D coronary and aorta segmentation with linked MPR, surface and CPR views. |
 | **Explainable AI** | Grad-CAM, Grad-CAM++ and occlusion maps with deletion, insertion and randomization sanity checks. A gallery shows the saved heatmaps. |
 | **Reports and exports** | A case chooser covers 2D and 3D cases. Each report is an immutable version, exported as PDF, CSV, JSON or an Evidence ZIP. Reports repeat a saved run and never re-run the model. |
 | **Expert review** | Doctor decisions and severity are stored separately from model output. Saved mask corrections never overwrite the original model mask. |
-| **Model registry** | Active model, release provenance, training scope, evaluation results and live monitoring for administrators. |
+| **Model registry** | Active model, release provenance, training scope, evaluation results and live monitoring for administrators. The Evaluation Explorer lists every recorded report with its checkpoint hash, including external ASOCA runs, an unconfirmed operating-point candidate and a ten-case 3D Grad-CAM faithfulness re-test, each labelled as research evidence. |
 | **Operations** | Administrator console: readiness, request and error rates, memory and storage gauges, live API traffic by route, trends over 1, 6 or 24 hours, searchable event log with CSV export, alert channels and test alerts. |
 | **Access control** | Role-specific actions, assigned cases by default, optional shared team workspace, audit log, time-based authenticator enrollment. |
 | **Demonstrations** | Clearly labelled synthetic known-truth fixtures with an expected-versus-actual evidence manifest ([policy](docs/DEMONSTRATION_EVIDENCE.md)). |
@@ -71,9 +71,9 @@ Cerebral and hepatic anatomy, MRA, and whole-body artery segmentation are **not*
 
 | Role | Main responsibility |
 | :--- | :--- |
-| **Doctor** | Review authorized cases, findings, severity assessments and reports. |
-| **Medical Researcher** | Prepare research cases, explore outputs, inspect evaluations. |
-| **Technician / Data Operator** | Intake, uploads, metadata and preparation quality. |
+| **Doctor / Clinician** | Review authorized cases, findings, severity assessments and reports. May also create cases and upload and analyse 2D images and 3D volumes. |
+| **Medical Researcher** | Prepare research cases, upload and analyse 2D and 3D studies, explore outputs, inspect evaluations, import research datasets. |
+| **Technician / Data Operator** | Intake, 2D and 3D uploads, metadata and preparation quality. |
 | **ML Engineer** | Model records and evaluation artifacts. Training controls are not connected. |
 | **Viewer** | Read shared case details and recorded results. |
 | **Administrator** | Users, access, audit, operations and monitoring. |
@@ -201,7 +201,7 @@ node --test tests/*.test.mjs
 DEMO_CREDENTIALS_PATH=/path/to/demo-credentials.json npx playwright test
 ```
 
-Latest full run (28 November 2026): backend 482 passed (11 skipped), frontend 64 unit tests passed, browser suite 19 passed (2 skipped). These verify engineering behavior, not clinical safety or model validity. The reference-mask browser acceptance harness is in [REFERENCE_MASK_ACCEPTANCE.md](docs/REFERENCE_MASK_ACCEPTANCE.md).
+Latest unit runs (30 November 2026): backend 487 passed (11 skipped), frontend 65 unit tests passed. Last browser suite run (28 November 2026): 19 passed (2 skipped). These verify engineering behavior, not clinical safety or model validity. The reference-mask browser acceptance harness is in [REFERENCE_MASK_ACCEPTANCE.md](docs/REFERENCE_MASK_ACCEPTANCE.md).
 
 **Not yet established:** independent validation on a cleared unseen cohort, expert mask semantics and native-grid pairing; a real CTA case passing the strict candidate rules; hosted authenticated workflows, recovery, monitoring and load evidence.
 
@@ -223,7 +223,7 @@ This branch is application-only: training notebooks, runners, queues and checkpo
 
 | Topic | Links |
 | :--- | :--- |
-| **Start here** | [Instruction Guide (PDF)](docs/CoroVision_AI_Instruction_Guide.pdf): clone, Docker, start-up, every section and button, 2D and 3D workflows · [Instruction Guide (Markdown)](docs/INSTRUCTION_GUIDE.md) · [Project Report (PDF)](docs/CoroVision_AI_Project_Report.pdf): abstract, datasets, models, methods, results and limits |
+| **Start here** | [Instruction Guide (PDF)](docs/CoroVision_AI_Instruction_Guide.pdf): clone, Docker, start-up, every section and button, complete control reference, and start-to-finish 2D and 3D workflows (Parts L and M) · [Instruction Guide (Markdown)](docs/INSTRUCTION_GUIDE.md) · [Project Report (PDF)](docs/CoroVision_AI_Project_Report.pdf): abstract, datasets, models, methods, results and limits |
 | Product and scope | [Project scope](docs/PROJECT_SCOPE.md) · [Comprehensive PRD](docs/CoroVision_AI_Comprehensive_PRD_Infosys_Springboard_Team_2.md) |
 | Architecture and design | [Architecture](docs/ARCHITECTURE.md) · [Database schema](docs/PRD_DATABASE_SCHEMA.md) · [Wireframes](docs/WIREFRAMES.md) |
 | Workflows | [Frontend workflow](docs/FRONTEND_WORKFLOW.md) · [Role section map](docs/ROLE_SECTIONS_ROUTE_MATRIX_2026-10-16.md) |
