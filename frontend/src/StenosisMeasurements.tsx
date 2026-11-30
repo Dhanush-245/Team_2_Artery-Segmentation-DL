@@ -161,7 +161,8 @@ export default function StenosisMeasurements({token,caseId,imageId,runId,candida
           const unit = reviewedEligible ? reviewed.diameter_unit : 'source px';
           const exploratory = !eligible && assessed?.narrowing_percent != null;
           const shown = eligible ? measurement : exploratory ? assessed : undefined;
-          const tag = exploratory ? <span className="research-tag">research estimate</span> : null;
+          const gateFailed = assessed?.quality_status === 'exploratory_only_quality_gate_failed' || assessed?.cross_section_assessment?.status === 'abstained';
+          const tag = exploratory ? <span className="research-tag">{gateFailed ? 'exploratory · quality gate failed' : 'research estimate'}</span> : null;
           const diameter = (value?: number | null) => value == null ? 'Unavailable' : <>{value.toFixed(2)} {unit}{tag}</>;
           return <tr key={id}>
             <th scope="row">{id}{focusedCandidate === id && <small> · Selected in viewer</small>}</th>

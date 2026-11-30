@@ -249,7 +249,7 @@ export default function AnalysisWorkbench({ onImageReview, reviewMode, assessmen
         {analysis && <dl className="case-findings-summary">
           <div><dt>Artery outline</dt><dd>{stages?.artery_segmentation?.status === 'skipped' ? 'Not assessed' : analysis.artery_pixels > 0 ? 'Available' : 'No vessel pixels found'}</dd></div>
           <div><dt>Vessel measurements</dt><dd>{stages?.vessel_analysis?.status === 'skipped' || !analysis.vessel_analysis ? 'Unavailable' : 'Available for review'}</dd></div>
-          <div><dt>Possible narrowing</dt><dd>{stages?.stenosis_detection?.status === 'skipped' || candidateCount == null ? 'Not assessed' : candidateCount ? `${candidateCount} saved candidate${candidateCount === 1 ? '' : 's'}` : 'No candidate locations saved'}</dd></div>
+          <div><dt>Possible narrowing</dt><dd>{stages?.stenosis_detection?.status === 'skipped' || candidateCount == null ? 'Not assessed' : candidateCount ? `${candidateCount} saved candidate${candidateCount === 1 ? '' : 's'}${analysis.screening?.label === 'not_flagged' ? ' · below the flag score' : ''}` : 'No candidate locations saved'}</dd></div>
           <div className="screening-row"><dt>Screening result</dt><dd>
             {analysis.screening ? <span className={`screening-badge tone-${screeningTone(analysis.screening.label)}`}>{analysis.screening.display}</span> : 'Not recorded for this run'}
           </dd></div>
