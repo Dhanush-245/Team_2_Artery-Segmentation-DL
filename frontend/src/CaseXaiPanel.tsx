@@ -158,6 +158,7 @@ export default function CaseXaiPanel({ token, caseId, runId, preparedUrl }: { to
           {!overview.can_generate && !record && <span className="caption">Generating needs analysis or review access to this case.</span>}
         </div>
         <p className="caption">{overview.target_definitions[task]}.</p>
+        {task === "stenosis" && record?.status === "ready" && !record.parameters?.constrained && record.summary?.energy_inside_target_mask != null && (record.summary.peak_inside_target_mask === false || record.summary.energy_inside_target_mask < 0.25) && <p className="message warning" role="note">Most of this heat map ({Math.round(record.summary.energy_inside_target_mask * 100)}% inside the box) lies away from the candidate box. That is expected for a coarse layer-4 map: it shows where the detector drew evidence from, not where the box is. The box marks the detection; the heat map is not a second localization. Tick "Limit to the candidate's predicted mask" to keep the map inside the box.</p>}
         <p className="caption xai-legend"><span className="xai-ramp" aria-hidden="true" /> Low → high attribution, normalized per map. Bright areas are not lesion labels, severity or disease probability.</p>
         {error && <p role="alert" className="message error">{error}</p>}
       </div>
