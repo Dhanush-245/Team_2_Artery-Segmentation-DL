@@ -14,7 +14,7 @@ from app.preprocessing import InvalidImage, prepare_image, processed_spacing_mm
 
 def login(client, email):
     from conftest import authorize_test_researcher
-    password = "long-demo-password-123"
+    password = "Long-demo-password-123"
     assert client.post("/api/auth/register", json={"email": email, "password": password}).status_code == 201
     authorize_test_researcher(email)
     token = client.post("/api/auth/login", json={"email": email, "password": password}).json()["access_token"]

@@ -10,6 +10,10 @@ services:
       COROVISION_ENV: production
       # Optional comma-separated accounts exempt from the administrator code (demonstrations only).
       CV_MFA_EXEMPT_EMAILS: ${CV_MFA_EXEMPT_EMAILS:-}
+      # Optional: let anyone create a Viewer account (administrators are notified).
+      CV_OPEN_SIGNUP: ${CV_OPEN_SIGNUP:-0}
+      # Optional demo fallback when no email service is set: reset codes go to the administrators' inbox.
+      CV_RESET_CODE_TO_ADMINS: ${CV_RESET_CODE_TO_ADMINS:-0}
       # Signed-in tab sessions persist across refreshes for at least 309 minutes.
       SESSION_MINUTES: ${SESSION_MINUTES:-480}
       CORS_ORIGINS: ${CORS_ORIGINS:-http://127.0.0.1:8000}

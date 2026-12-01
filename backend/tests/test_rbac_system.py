@@ -7,7 +7,7 @@ from app.security import hash_password
 
 from sqlalchemy import select
 
-def make_user(email: str, role: str, status: str = "active", password: str = "secure-pass-1234") -> tuple[dict, dict]:
+def make_user(email: str, role: str, status: str = "active", password: str = "Secure-pass-1234") -> tuple[dict, dict]:
     with SessionLocal() as db:
         user = db.scalar(select(User).where(User.email == email))
         if not user:
@@ -143,7 +143,7 @@ def test_account_suspension_and_status():
         assert client.get("/api/auth/me", headers=user_hdr).status_code in (401, 403)
 
         # New login is blocked with 403
-        login_resp = client.post("/api/auth/login", json={"email": user["email"], "password": "secure-pass-1234"})
+        login_resp = client.post("/api/auth/login", json={"email": user["email"], "password": "Secure-pass-1234"})
         assert login_resp.status_code == 403
 
         # Admin reactivates user
@@ -152,7 +152,7 @@ def test_account_suspension_and_status():
         assert reactivate.json()["status"] == "active"
 
         # Login works again
-        new_token = client.post("/api/auth/login", json={"email": user["email"], "password": "secure-pass-1234"}).json()["access_token"]
+        new_token = client.post("/api/auth/login", json={"email": user["email"], "password": "Secure-pass-1234"}).json()["access_token"]
         assert client.get("/api/auth/me", headers={"Authorization": f"Bearer {new_token}"}).status_code == 200
 
 

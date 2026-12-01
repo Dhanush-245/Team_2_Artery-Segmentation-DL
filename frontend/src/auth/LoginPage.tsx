@@ -7,6 +7,7 @@ import { Label } from "../components/prismui/label";
 import Auth7 from "../components/ui/auth-07";
 import { GoogleLogo } from "../SocialLogos";
 import { APP_NAME } from "../sectionMeta";
+import { PasswordRules, passwordMeetsRules } from "./PasswordRules";
 import { registrationOpen, type AuthCapabilities, type LoginHandoff, type MfaChallenge } from "./session";
 
 // The animated theme toggle pulls in the motion library; keep it off the sign-in critical path.
@@ -62,7 +63,7 @@ export default function LoginPage({ capabilities, capabilitiesLoaded, handoff, o
   const [mfaCode, setMfaCode] = useState("");
   const [oauthMfaTicket, setOauthMfaTicket] = useState<string | null>(handoff.oauthMfaTicket);
   const [resetting, setResetting] = useState(false);
-  const [resetStep, setResetStep] = useState<"request" | "confirm">("request");
+  const [resetStep, setResetStep] = useState<"request" | "code" | "choose">("request");
   const [resetContact, setResetContact] = useState("");
   const [resetCode, setResetCode] = useState("");
   const [resetPassword, setResetPassword] = useState("");
@@ -135,17 +136,42 @@ export default function LoginPage({ capabilities, capabilitiesLoaded, handoff, o
     try {
       if (resetStep === "request") {
         await request("/api/auth/password-reset/request", undefined, { contact: resetContact }, "POST");
-        setResetStep("confirm");
-        setAuthNotice("If this verified contact belongs to an account, a six-digit code has been sent.");
+        setResetStep("code");
+        setAuthNotice("If this email belongs to an account, a six-digit code has been sent. It expires in 10 minutes.");
+      } else if (resetStep === "code") {
+        await request("/api/auth/password-reset/verify", undefined, { contact: resetContact, code: resetCode }, "POST");
+        setResetStep("choose");
+        setAuthNotice("Code accepted. Choose a new password, or skip to sign in as you are.");
       } else {
+        if (!passwordMeetsRules(resetPassword)) throw new Error("The new password does not meet all the rules yet.");
         await request("/api/auth/password-reset/confirm", undefined,
           { contact: resetContact, code: resetCode, new_password: resetPassword }, "POST");
-        setResetting(false);
-        setResetStep("request");
-        setResetCode("");
-        setResetPassword("");
-        setAuthNotice("Password reset. Sign in with your new password.");
+        finishReset("Password changed. Sign in with your new password.");
       }
+    } catch (cause) {
+      setError((cause as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function finishReset(notice: string) {
+    setResetting(false);
+    setResetStep("request");
+    setResetCode("");
+    setResetPassword("");
+    setAuthNotice(notice);
+  }
+
+  async function skipPasswordChange() {
+    clearMessages();
+    setBusy(true);
+    try {
+      const result = await request<LoginResult>("/api/auth/password-reset/sign-in", undefined, { contact: resetContact, code: resetCode }, "POST");
+      if (!result.access_token) throw new Error("Sign-in did not return a session.");
+      setResetCode("");
+      setResetPassword("");
+      onSession(result.access_token);
     } catch (cause) {
       setError((cause as Error).message);
     } finally {
@@ -198,17 +224,23 @@ export default function LoginPage({ capabilities, capabilitiesLoaded, handoff, o
           <form className="wm-auth-form" onSubmit={handleReset}>
             <Label htmlFor="reset-contact">Email</Label>
             <Input id="reset-contact" type="email" autoComplete="email" placeholder="you@example.com" value={resetContact} onChange={(event) => setResetContact(event.target.value)} required />
-            {resetStep === "confirm" && (
+            {resetStep !== "request" && (
               <>
                 <Label htmlFor="reset-code">Six-digit code</Label>
-                <Input id="reset-code" inputMode="numeric" pattern="[0-9]{6}" maxLength={6} placeholder="Enter your code" value={resetCode} onChange={(event) => setResetCode(event.target.value)} required />
+                <Input id="reset-code" inputMode="numeric" pattern="[0-9]{6}" maxLength={6} placeholder="Enter your code" value={resetCode} onChange={(event) => setResetCode(event.target.value.replace(/\D/g, ""))} disabled={resetStep === "choose"} required />
+              </>
+            )}
+            {resetStep === "choose" && (
+              <>
                 <Label htmlFor="reset-password">New password</Label>
-                <Input id="reset-password" type="password" autoComplete="new-password" minLength={MIN_PASSWORD_LENGTH} placeholder="At least 12 characters" value={resetPassword} onChange={(event) => setResetPassword(event.target.value)} required />
+                <Input id="reset-password" type="password" autoComplete="new-password" minLength={MIN_PASSWORD_LENGTH} placeholder="Choose a new password" value={resetPassword} onChange={(event) => setResetPassword(event.target.value)} />
+                <PasswordRules value={resetPassword} />
               </>
             )}
             {messages}
             {!capabilities.email_reset && <p className="wm-auth-help">Email delivery must be configured by the project administrator.</p>}
-            <Button className="wm-auth-submit" disabled={busy || !capabilities.email_reset}>{busy ? "Please wait…" : resetStep === "request" ? "Send code" : "Reset password"}</Button>
+            <Button className="wm-auth-submit" disabled={busy || !capabilities.email_reset}>{busy ? "Please wait…" : resetStep === "request" ? "Send code" : resetStep === "code" ? "Check code" : "Change password"}</Button>
+            {resetStep === "choose" && <Button type="button" variant="outline" className="wm-auth-submit" disabled={busy} onClick={skipPasswordChange}>Skip and sign in</Button>}
           </form>
         ) : (
           <form className="wm-auth-form" onSubmit={handleAuth}>
@@ -225,7 +257,7 @@ export default function LoginPage({ capabilities, capabilitiesLoaded, handoff, o
               <Input id="email" type={registering ? "email" : "text"} autoComplete="username" placeholder={registering ? "Enter your email" : "Enter username or email"} value={email} onChange={(event) => setEmail(event.target.value)} required />
               <Label htmlFor="password">Password</Label>
               <Input id="password" type="password" autoComplete={registering ? "new-password" : "current-password"} placeholder="Enter your password" minLength={registering ? MIN_PASSWORD_LENGTH : undefined} value={password} onChange={(event) => setPassword(event.target.value)} required />
-              {registering ? <p className="wm-auth-help">Use at least 12 characters.</p> : (
+              {registering ? <><PasswordRules value={password} /><p className="wm-auth-help">New accounts start as Viewer. After signing in you can request another role; an administrator approves or declines it.</p></> : (
                 <div className="wm-auth-options">
                   <label className="wm-remember-option" htmlFor="remember-me">
                     <input id="remember-me" type="checkbox" checked={rememberMe} onChange={(event) => setRememberMe(event.target.checked)} />

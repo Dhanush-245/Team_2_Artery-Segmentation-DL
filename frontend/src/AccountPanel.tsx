@@ -1,4 +1,5 @@
 import { FormEvent, useEffect, useState } from "react";
+import { PasswordRules } from "./auth/PasswordRules";
 import { request } from "./api";
 import { Button } from "./components/prismui/button";
 import { Card } from "./components/prismui/card";
@@ -212,6 +213,7 @@ export default function AccountPanel({
             <Input id="current-password" type="password" autoComplete="current-password" value={currentPassword} onChange={(event) => setCurrentPassword(event.target.value)} required />
             <Label htmlFor="new-password">New password</Label>
             <Input id="new-password" type="password" autoComplete="new-password" minLength={12} value={newPassword} onChange={(event) => setNewPassword(event.target.value)} required />
+            <PasswordRules value={newPassword} />
             <Button className="primary" disabled={busy}>Change password</Button>
           </form>
           {isViewer && <div className="settings-actions">

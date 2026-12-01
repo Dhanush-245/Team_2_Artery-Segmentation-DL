@@ -20,7 +20,7 @@ def test_demo_roster_requires_explicit_local_opt_in(monkeypatch):
         assert client.get("/api/auth/demo-accounts").json() == {"accounts": []}
 
 
-def register_and_login(client: TestClient, email: str, password: str = "long-password-123"):
+def register_and_login(client: TestClient, email: str, password: str = "Long-password-123"):
     registered = client.post(
         "/api/auth/register",
         json={"email": email, "password": password, "display_name": "Test Researcher"},
@@ -40,7 +40,7 @@ def test_profile_sessions_password_and_audit():
         changed = client.patch(
             "/api/auth/me", headers=headers,
             json={"display_name": "Updated Researcher", "email": "newprofile@example.org",
-                  "current_password": "long-password-123"},
+                  "current_password": "Long-password-123"},
         )
         assert changed.status_code == 200, changed.text
         assert changed.json()["display_name"] == "Updated Researcher"
@@ -48,7 +48,7 @@ def test_profile_sessions_password_and_audit():
 
         second_token = client.post(
             "/api/auth/login",
-            json={"email": "newprofile@example.org", "password": "long-password-123"},
+            json={"email": "newprofile@example.org", "password": "Long-password-123"},
         ).json()["access_token"]
         second_headers = {"Authorization": f"Bearer {second_token}"}
         sessions = client.get("/api/auth/sessions", headers=headers)
@@ -59,14 +59,14 @@ def test_profile_sessions_password_and_audit():
 
         changed_password = client.post(
             "/api/auth/change-password", headers=headers,
-            json={"current_password": "long-password-123", "new_password": "new-long-password-456"},
+            json={"current_password": "Long-password-123", "new_password": "New-long-password-456"},
         )
         assert changed_password.status_code == 200
         assert client.get("/api/auth/me", headers=headers).status_code == 401
         assert client.get("/api/auth/me", headers=second_headers).status_code == 401
         new_token = client.post(
             "/api/auth/login",
-            json={"email": "newprofile@example.org", "password": "new-long-password-456"},
+            json={"email": "newprofile@example.org", "password": "New-long-password-456"},
         ).json()["access_token"]
         new_headers = {"Authorization": f"Bearer {new_token}"}
         assert client.post("/api/auth/logout", headers=new_headers).status_code == 200
@@ -78,7 +78,7 @@ def test_remembered_session_lasts_longer_on_local_demo():
         register_and_login(client, "remembered@example.org")
         response = client.post(
             "/api/auth/login",
-            json={"identifier": "remembered@example.org", "password": "long-password-123", "remember": True},
+            json={"identifier": "remembered@example.org", "password": "Long-password-123", "remember": True},
         )
         assert response.status_code == 200
         expires_at = datetime.fromisoformat(response.json()["expires_at"])
@@ -113,13 +113,13 @@ def test_admin_role_assignment_and_case_restriction():
         with SessionLocal() as db:
             db.add(User(
                 email="admin@example.org",
-                password_hash=hash_password("admin-long-password"),
+                password_hash=hash_password("Admin-long-password-1"),
                 role="admin",
             ))
             db.commit()
         admin_token = client.post(
             "/api/auth/login",
-            json={"email": "admin@example.org", "password": "admin-long-password"},
+            json={"email": "admin@example.org", "password": "Admin-long-password-1"},
         ).json()["access_token"]
         admin_headers = {"Authorization": f"Bearer {admin_token}"}
         assert client.get("/api/admin/users", headers=research_headers).status_code == 403
@@ -157,6 +157,6 @@ def test_repeated_failed_logins_are_temporarily_blocked():
             assert response.status_code == 401
         blocked = client.post(
             "/api/auth/login",
-            json={"email": "throttle@example.org", "password": "long-password-123"},
+            json={"email": "throttle@example.org", "password": "Long-password-123"},
         )
         assert blocked.status_code == 429

@@ -10,6 +10,7 @@ export type AuthCapabilities = {
   email_reset: boolean;
   invitation_required: boolean;
   demo_signin_switcher: boolean;
+  open_signup?: boolean;
 };
 
 export const NO_CAPABILITIES: AuthCapabilities = {

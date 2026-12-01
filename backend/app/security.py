@@ -96,7 +96,7 @@ def current_auth(
         raise HTTPException(status_code=401, detail="User no longer exists")
     if getattr(user, "status", "active") != "active":
         raise HTTPException(status_code=403, detail="Account is not active. Contact an administrator.")
-    if admin_mfa_required(user.role) and payload.get("mfa") is not True:
+    if admin_mfa_required(user.role, user.email) and payload.get("mfa") is not True:
         raise HTTPException(status_code=401, detail="Administrator verification required")
     return AuthContext(user=user, session=session)
 

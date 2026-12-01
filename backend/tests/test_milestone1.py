@@ -11,7 +11,7 @@ from conftest import authorize_test_researcher
 def test_registration_case_and_image_upload():
     with TestClient(app) as client:
         email = "researcher@example.org"
-        password = "a-long-test-password"
+        password = "A-long-test-password-1"
         response = client.post("/api/auth/register", json={"email": email, "password": password})
         assert response.status_code == 201
         assert response.json()["role"] == "viewer"
@@ -60,7 +60,7 @@ def test_case_isolation():
         headers = []
         for index in (1, 2):
             email = f"user{index}@example.org"
-            password = "a-long-test-password"
+            password = "A-long-test-password-1"
             client.post("/api/auth/register", json={"email": email, "password": password})
             authorize_test_researcher(email)
             token = client.post("/api/auth/login", json={"email": email, "password": password}).json()["access_token"]

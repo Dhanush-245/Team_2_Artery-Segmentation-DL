@@ -9,7 +9,7 @@ from app.models import User
 from app.security import hash_password
 
 ROLES = ["admin", "doctor", "clinician", "researcher", "ml_engineer", "technician", "viewer"]
-PW = "matrix-pass-12345"
+PW = "Matrix-pass-12345"
 
 
 def _login(client, role, suffix=""):

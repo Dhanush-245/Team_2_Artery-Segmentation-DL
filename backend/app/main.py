@@ -52,6 +52,8 @@ from .inference_jobs import InferenceWorker
 from .action_policy import allowed_action, effective_actions, CONDITIONAL_ACTIONS
 from .case_contract import require_supported_pairs, validate_case_configuration, supports_current_inference, case_modalities, case_tasks, validate_case_routes
 from .preprocessing import InvalidImage, SUPPORTED_EXTENSIONS, TARGET_SIZE, STANDARD_PIPELINES, prepare_image, processed_spacing_mm, content_geometry
+from .password_policy import strong_password
+from .auth_ext import open_signup_enabled
 from .security import (
     AuthContext, create_token, current_auth, current_user, hash_password,
     session_expiry, verify_password,
@@ -163,6 +165,12 @@ class RegisterIn(BaseModel):
     email: EmailStr
     password: str = Field(min_length=12, max_length=128)
     display_name: str = Field(default="", max_length=100)
+
+    @field_validator("password")
+    @classmethod
+    def _password_rules(cls, value: str) -> str:
+        return strong_password(value)
+
     username: str | None = None
     invitation: str | None = Field(default=None, max_length=128)
 
@@ -184,6 +192,11 @@ class ProfileIn(BaseModel):
 class PasswordIn(BaseModel):
     current_password: str
     new_password: str = Field(min_length=12, max_length=128)
+
+    @field_validator("new_password")
+    @classmethod
+    def _password_rules(cls, value: str) -> str:
+        return strong_password(value)
 
 
 class CaseIn(BaseModel):
@@ -629,6 +642,11 @@ def health():
     return {"status": "ok", "stage": "research-prototype", "models_ready": models_ready()}
 
 
+def notify_admins(db: Session, kind: str, message: str) -> None:
+    for admin in db.scalars(select(User).where(User.role == "admin", User.status == "active")):
+        db.add(Notification(user_id=admin.id, kind=kind, message=message[:255]))
+
+
 @app.post("/api/auth/register", status_code=201)
 def register(data: RegisterIn, db: Session = Depends(get_db)):
     email = data.email.lower()
@@ -639,7 +657,7 @@ def register(data: RegisterIn, db: Session = Depends(get_db)):
         raise HTTPException(status_code=409, detail="Email already registered")
     if username and db.scalar(select(UserIdentity).where(UserIdentity.username == username)):
         raise HTTPException(status_code=409, detail="Username already in use")
-    if data.invitation or os.getenv("COROVISION_ENV") == "production":
+    if data.invitation or (os.getenv("COROVISION_ENV") == "production" and not open_signup_enabled()):
         digest = sha256((data.invitation or "").encode()).hexdigest()
         claimed = db.execute(update(AccountInvitation).where(
             AccountInvitation.digest == digest,
@@ -655,6 +673,8 @@ def register(data: RegisterIn, db: Session = Depends(get_db)):
     db.add(UserProfile(user_id=user.id, display_name=data.display_name.strip()))
     db.add(UserIdentity(user_id=user.id, username=username))
     audit(db, user.id, "registered")
+    if not data.invitation:
+        notify_admins(db, "account_signup", f"New account: {email} signed up as a viewer.")
     db.commit()
     db.refresh(user)
     return user_out(user, db)
@@ -3068,6 +3088,7 @@ def request_role(data: RoleRequestIn, user: User = Depends(current_user), db: Se
     item = RoleAccessRequest(user_id=user.id, requested_role=data.requested_role, reason=data.reason.strip())
     db.add(item)
     audit(db, user.id, f"role_access_requested:{data.requested_role}")
+    notify_admins(db, "role_request", f"{user.email} requested the {data.requested_role.replace('_', ' ')} role. Review it under Access requests.")
     db.commit()
     return role_request_out(item, db)
 
@@ -3110,6 +3131,9 @@ def decide_role_request(request_id: str, data: RoleRequestDecision,
     item.decided_by = actor.id
     item.decision_notes = data.notes.strip()
     audit(db, actor.id, f"role_request_{data.decision}:{target.id}:{item.requested_role}")
+    verdict = "approved" if data.decision == "approved" else "declined"
+    db.add(Notification(user_id=target.id, kind="role_request_decided",
+                        message=f"Your request for the {item.requested_role.replace('_', ' ')} role was {verdict}."))
     db.commit()
     return role_request_out(item, db)
 

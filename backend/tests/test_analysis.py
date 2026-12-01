@@ -9,7 +9,7 @@ from app.main import app
 
 def _login(client, email):
     from conftest import authorize_test_researcher
-    password = "research-password-123"
+    password = "Research-password-123"
     assert client.post("/api/auth/register", json={"email": email, "password": password}).status_code == 201
     authorize_test_researcher(email)
     token = client.post("/api/auth/login", json={"email": email, "password": password}).json()["access_token"]

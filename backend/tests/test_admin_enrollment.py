@@ -14,7 +14,7 @@ def test_production_administrator_and_invitation(monkeypatch):
         _, viewer = make_user("invite-outsider@example.org", "viewer")
         monkeypatch.setenv("COROVISION_ENV", "production")
         monkeypatch.setattr(admin_mfa.time, "time", lambda: 1_700_000_000)
-        login = {"email": "enrollment-test@example.org", "password": "secure-pass-1234"}
+        login = {"email": "enrollment-test@example.org", "password": "Secure-pass-1234"}
         assert client.get("/api/auth/me", headers=old_session).status_code == 401
         challenge = client.post("/api/auth/login", json=login).json()
         assert challenge["mfa_required"] and "access_token" not in challenge

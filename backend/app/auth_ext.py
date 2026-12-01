@@ -13,13 +13,14 @@ from urllib.parse import urlencode
 import httpx
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from fastapi.responses import RedirectResponse
-from pydantic import BaseModel, EmailStr, Field
+from pydantic import BaseModel, EmailStr, Field, field_validator
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from .database import get_db
 from . import admin_mfa
-from .models import AuditEvent, AuthSession, OAuthIntent, OAuthTicket, OneTimeCode, SocialAccount, User, UserIdentity, UserProfile, now
+from .models import AuditEvent, Notification, AuthSession, OAuthIntent, OAuthTicket, OneTimeCode, SocialAccount, User, UserIdentity, UserProfile, now
+from .password_policy import strong_password
 from .security import SECRET_KEY, create_token, current_user, hash_password, session_expiry, verify_password
 
 router = APIRouter(prefix="/api/auth")
@@ -77,10 +78,22 @@ def email_ready() -> bool:
     return bool(os.getenv("SMTP_HOST") and os.getenv("SMTP_FROM"))
 
 
+def open_signup_enabled() -> bool:
+    """Anyone may create a viewer account; administrators are notified. Opt-in."""
+    return os.getenv("CV_OPEN_SIGNUP", "0") == "1"
+
+
+def admin_delivery_enabled() -> bool:
+    """Demonstration fallback: with no email service, reset codes go to the administrators' inbox."""
+    return os.getenv("CV_RESET_CODE_TO_ADMINS", "0") == "1"
+
+
 @router.get("/capabilities")
 def capabilities():
     return {"google": provider_ready("google"), "institutional_sso": False,
-            "email_reset": email_ready(), "invitation_required": os.getenv("COROVISION_ENV") == "production",
+            "email_reset": email_ready() or admin_delivery_enabled(),
+            "invitation_required": os.getenv("COROVISION_ENV") == "production" and not open_signup_enabled(),
+            "open_signup": open_signup_enabled(),
             "demo_signin_switcher": os.getenv("CV_DEMO_SIGNIN_SWITCHER") == "1"}
 
 
@@ -120,8 +133,17 @@ def issue_code(db: Session, user: User, purpose: str, destination: str):
         raise HTTPException(429, "Please wait before requesting another code")
     if len(recent) >= 5:
         raise HTTPException(429, "Too many code requests; try again later")
+    if not email_ready() and admin_delivery_enabled() and user.role == "admin":
+        return  # administrators never receive codes through the inbox fallback
     code = f"{secrets.randbelow(1000000):06d}"
-    send_code(destination, code, purpose.replace("_", " "))
+    if email_ready():
+        send_code(destination, code, purpose.replace("_", " "))
+    elif admin_delivery_enabled() and user.role != "admin":
+        for admin in db.scalars(select(User).where(User.role == "admin", User.status == "active")):
+            db.add(Notification(user_id=admin.id, kind="reset_code",
+                                message=f"Password reset code for {destination}: {code} (valid 10 minutes). Share it only with that person."))
+    else:
+        raise HTTPException(503, "Email delivery is not configured")
     challenge = OneTimeCode(user_id=user.id, purpose=purpose, destination=destination,
                             digest=code_digest(user.id, purpose, code), expires_at=now() + timedelta(minutes=10))
     db.add(challenge)
@@ -156,11 +178,21 @@ class ResetConfirmIn(BaseModel):
     code: str = Field(pattern=r"^\d{6}$")
     new_password: str = Field(min_length=12, max_length=128)
 
+    @field_validator("new_password")
+    @classmethod
+    def _password_rules(cls, value: str) -> str:
+        return strong_password(value)
+
+
+class ResetCodeIn(BaseModel):
+    contact: EmailStr
+    code: str = Field(pattern=r"^\d{6}$")
+
 
 @router.post("/password-reset/request")
 def request_password_reset(data: ResetRequestIn, db: Session = Depends(get_db)):
     contact = data.contact.strip().lower()
-    if not email_ready():
+    if not (email_ready() or admin_delivery_enabled()):
         raise HTTPException(503, "Email delivery is not configured")
     user = db.scalar(select(User).where(User.email == contact))
     if user:
@@ -170,6 +202,49 @@ def request_password_reset(data: ResetRequestIn, db: Session = Depends(get_db)):
             if exc.status_code != 429:
                 raise
     return {"detail": GENERIC_RESET}
+
+
+def _peek_code(db: Session, user: User, code: str) -> OneTimeCode:
+    """Check a reset code without spending it, so the person can then set a password or skip."""
+    challenge = db.scalar(select(OneTimeCode).where(
+        OneTimeCode.user_id == user.id, OneTimeCode.purpose == "password_reset",
+        OneTimeCode.consumed_at.is_(None)).order_by(OneTimeCode.created_at.desc()))
+    expires = challenge.expires_at.replace(tzinfo=timezone.utc) if challenge and challenge.expires_at.tzinfo is None else (challenge.expires_at if challenge else None)
+    if not challenge or expires <= now() or challenge.attempts >= 5:
+        raise HTTPException(400, "Invalid or expired code")
+    challenge.attempts += 1
+    if not hmac.compare_digest(challenge.digest, code_digest(user.id, "password_reset", code)):
+        db.commit()
+        raise HTTPException(400, "Invalid or expired code")
+    challenge.attempts -= 1  # a correct check does not use up an attempt
+    db.commit()
+    return challenge
+
+
+@router.post("/password-reset/verify")
+def verify_reset_code(data: ResetCodeIn, db: Session = Depends(get_db)):
+    user = db.scalar(select(User).where(User.email == data.contact.strip().lower()))
+    if not user:
+        raise HTTPException(400, "Invalid or expired code")
+    _peek_code(db, user, data.code)
+    return {"verified": True}
+
+
+@router.post("/password-reset/sign-in")
+def sign_in_with_reset_code(data: ResetCodeIn, db: Session = Depends(get_db)):
+    """'Skip' after a correct code: sign in without changing the password. Not available to administrators."""
+    user = db.scalar(select(User).where(User.email == data.contact.strip().lower()))
+    if not user or user.status != "active" or user.role == "admin":
+        raise HTTPException(400, "Invalid or expired code")
+    challenge = consume_code(db, user, "password_reset", data.code)
+    if challenge.destination != user.email:
+        raise HTTPException(400, "Invalid or expired code")
+    session = AuthSession(user_id=user.id, expires_at=session_expiry(remember=False))
+    db.add(session)
+    db.flush()
+    db.add(AuditEvent(user_id=user.id, action="login_with_reset_code"))
+    db.commit()
+    return {"access_token": create_token(user, session), "token_type": "bearer", "expires_at": session.expires_at}
 
 
 @router.post("/password-reset/confirm")

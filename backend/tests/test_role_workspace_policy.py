@@ -5,10 +5,10 @@ from test_rbac_system import make_user
 
 def test_standard_registration_and_scoped_access_requests():
     with TestClient(app) as client:
-        registered = client.post("/api/auth/register", json={"email": "standard-policy@example.org", "password": "secure-password-123", "role": "admin"})
+        registered = client.post("/api/auth/register", json={"email": "standard-policy@example.org", "password": "Secure-password-123", "role": "admin"})
         assert registered.status_code == 201
         assert registered.json()["role"] == "viewer"
-        token = client.post("/api/auth/login", json={"email": "standard-policy@example.org", "password": "secure-password-123"}).json()["access_token"]
+        token = client.post("/api/auth/login", json={"email": "standard-policy@example.org", "password": "Secure-password-123"}).json()["access_token"]
         standard = {"Authorization": f"Bearer {token}"}
         assert "comparison" not in client.get("/api/analysis/status", headers=standard).json()
         assert client.get("/api/dashboard/analytics", headers=standard).json()["validation_performance"] == {}

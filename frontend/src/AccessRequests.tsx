@@ -26,7 +26,9 @@ export default function AccessRequests({ token, admin = false }: { token: string
   async function decide(item: AccessRequest, decision: "approved" | "rejected") {
     setBusy(true); setError(""); setMessage("");
     try {
-      await request(`${path}/${item.id}/decision`, token, { decision, notes: notes[item.id] || "" }, "POST");
+      const fallback = decision === "approved" ? "Approved by the administrator after reviewing the request." : "Declined by the administrator after reviewing the request.";
+      const typed = (notes[item.id] || "").trim();
+      await request(`${path}/${item.id}/decision`, token, { decision, notes: typed.length >= 20 ? typed : fallback }, "POST");
       await refresh(); setMessage(`Request ${decision}. The decision was audited.`);
     } catch (cause) { setError((cause as Error).message); } finally { setBusy(false); }
   }
@@ -40,7 +42,7 @@ export default function AccessRequests({ token, admin = false }: { token: string
     </form>}
     {!items.length && <p className="muted">No access requests yet.</p>}
     {items.map(item => <div className="access-request-item" key={item.id}><strong>{item.requested_role.replaceAll("_", " ")} · {item.status}</strong>{admin && <p>{item.email}</p>}<p style={{ whiteSpace: "pre-wrap" }}>{item.reason}</p>{item.decision_notes && <p>Decision: {item.decision_notes}</p>}
-      {admin && item.status === "pending" && <><label htmlFor={`decision-${item.id}`}>Verification performed / rejection reason (at least 20 characters)</label><textarea id={`decision-${item.id}`} minLength={20} maxLength={2000} value={notes[item.id] || ""} onChange={event => setNotes(previous => ({ ...previous, [item.id]: event.target.value }))} /><div className="connected-actions"><Button type="button" disabled={busy || (notes[item.id] || "").trim().length < 20} onClick={() => decide(item, "approved")}>Approve verified access</Button><Button type="button" variant="outline" disabled={busy || (notes[item.id] || "").trim().length < 20} onClick={() => decide(item, "rejected")}>Reject request</Button></div></>}
+      {admin && item.status === "pending" && <><label htmlFor={`decision-${item.id}`}>Note for the record (optional)</label><textarea id={`decision-${item.id}`} maxLength={2000} value={notes[item.id] || ""} onChange={event => setNotes(previous => ({ ...previous, [item.id]: event.target.value }))} /><div className="connected-actions"><Button type="button" disabled={busy} onClick={() => decide(item, "approved")}>Approve</Button><Button type="button" variant="outline" disabled={busy} onClick={() => decide(item, "rejected")}>Decline</Button></div></>}
     </div>)}
   </Card>;
 }

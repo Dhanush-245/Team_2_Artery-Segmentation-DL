@@ -8,17 +8,17 @@ from app.main import app
 def test_username_and_email_password_login():
     with TestClient(app) as client:
         registered = client.post("/api/auth/register", json={
-            "email": "aliases@example.org", "password": "long-password-123",
+            "email": "aliases@example.org", "password": "Long-password-123",
             "username": "researcher.one",
         })
         assert registered.status_code == 201, registered.text
         for identifier in ("aliases@example.org", "researcher.one"):
-            response = client.post("/api/auth/login", json={"identifier": identifier, "password": "long-password-123"})
+            response = client.post("/api/auth/login", json={"identifier": identifier, "password": "Long-password-123"})
             assert response.status_code == 200, response.text
-        assert client.post("/api/auth/login", json={"identifier": "+919876543210", "password": "long-password-123"}).status_code == 401
+        assert client.post("/api/auth/login", json={"identifier": "+919876543210", "password": "Long-password-123"}).status_code == 401
         assert client.post("/api/auth/phone/request-code").status_code == 404
         assert client.post("/api/auth/register", json={
-            "email": "other@example.org", "password": "long-password-123", "username": "researcher.one",
+            "email": "other@example.org", "password": "Long-password-123", "username": "researcher.one",
         }).status_code == 409
 
 
@@ -28,23 +28,23 @@ def test_email_reset_code_revokes_sessions(monkeypatch):
     monkeypatch.setenv("SMTP_FROM", "noreply@example.org")
     monkeypatch.setattr(auth_ext, "send_code", lambda destination, code, purpose: sent.append((destination, code)))
     with TestClient(app) as client:
-        client.post("/api/auth/register", json={"email": "reset@example.org", "password": "long-password-123"})
-        old_token = client.post("/api/auth/login", json={"email": "reset@example.org", "password": "long-password-123"}).json()["access_token"]
+        client.post("/api/auth/register", json={"email": "reset@example.org", "password": "Long-password-123"})
+        old_token = client.post("/api/auth/login", json={"email": "reset@example.org", "password": "Long-password-123"}).json()["access_token"]
         requested = client.post("/api/auth/password-reset/request", json={"contact": "reset@example.org"})
         assert requested.status_code == 200
         assert len(sent) == 1
         bad = client.post("/api/auth/password-reset/confirm", json={
-            "contact": "reset@example.org", "code": "000000", "new_password": "new-long-password-456",
+            "contact": "reset@example.org", "code": "000000", "new_password": "New-long-password-456",
         })
         assert bad.status_code == 400
         good = client.post("/api/auth/password-reset/confirm", json={
-            "contact": "reset@example.org", "code": sent[0][1], "new_password": "new-long-password-456",
+            "contact": "reset@example.org", "code": sent[0][1], "new_password": "New-long-password-456",
         })
         assert good.status_code == 200, good.text
         assert client.get("/api/auth/me", headers={"Authorization": f"Bearer {old_token}"}).status_code == 401
-        assert client.post("/api/auth/login", json={"identifier": "reset@example.org", "password": "new-long-password-456"}).status_code == 200
+        assert client.post("/api/auth/login", json={"identifier": "reset@example.org", "password": "New-long-password-456"}).status_code == 200
         assert client.post("/api/auth/password-reset/confirm", json={
-            "contact": "reset@example.org", "code": sent[0][1], "new_password": "third-long-password-789",
+            "contact": "reset@example.org", "code": sent[0][1], "new_password": "Third-long-password-789",
         }).status_code == 400
 
 
@@ -74,8 +74,8 @@ def test_existing_user_can_link_google_then_sign_in(monkeypatch):
     monkeypatch.setenv("GOOGLE_CLIENT_SECRET", "test-secret")
     monkeypatch.setattr(auth_ext, "provider_identity", lambda provider, code: ("linked-google-sub", "link@example.org", "Linked User"))
     with TestClient(app, follow_redirects=False) as client:
-        client.post("/api/auth/register", json={"email": "link@example.org", "password": "long-password-123"})
-        token = client.post("/api/auth/login", json={"email": "link@example.org", "password": "long-password-123"}).json()["access_token"]
+        client.post("/api/auth/register", json={"email": "link@example.org", "password": "Long-password-123"})
+        token = client.post("/api/auth/login", json={"email": "link@example.org", "password": "Long-password-123"}).json()["access_token"]
         link = client.post("/api/auth/oauth/google/link/start", headers={"Authorization": f"Bearer {token}"}, json={})
         assert link.status_code == 200, link.text
         state = parse_qs(urlparse(link.json()["authorization_url"]).query)["state"][0]
@@ -98,7 +98,7 @@ def test_verified_google_email_links_existing_account_without_local_password(mon
     monkeypatch.setattr(auth_ext, "FRONTEND_ORIGIN", "http://127.0.0.1:8000")
     monkeypatch.setattr(auth_ext, "provider_identity", lambda provider, code: ("unlinked-google-sub", "existing@example.org", "Existing User"))
     with TestClient(app, follow_redirects=False) as client:
-        client.post("/api/auth/register", json={"email": "existing@example.org", "password": "long-password-123"})
+        client.post("/api/auth/register", json={"email": "existing@example.org", "password": "Long-password-123"})
         start = client.get("/api/auth/oauth/google/start")
         state = parse_qs(urlparse(start.headers["location"]).query)["state"][0]
         callback = client.get("/api/auth/oauth/google/callback", params={"code": "test", "state": state})
@@ -136,10 +136,10 @@ def test_oauth_ticket_requires_administrator_mfa_before_session(monkeypatch):
     from app.models import User
     monkeypatch.setenv("GOOGLE_CLIENT_ID", "test-client")
     monkeypatch.setenv("GOOGLE_CLIENT_SECRET", "test-secret")
-    monkeypatch.setattr(auth_ext.admin_mfa, "required", lambda role: role == "admin")
+    monkeypatch.setattr(auth_ext.admin_mfa, "required", lambda role, email=None: role == "admin")
     monkeypatch.setattr(auth_ext, "provider_identity", lambda provider, code: ("admin-google-sub", "oauth-admin@example.org", "OAuth Admin"))
     with TestClient(app, follow_redirects=False) as client:
-        client.post("/api/auth/register", json={"email": "oauth-admin@example.org", "password": "long-password-123"})
+        client.post("/api/auth/register", json={"email": "oauth-admin@example.org", "password": "Long-password-123"})
         with SessionLocal() as db:
             user = db.scalar(select(User).where(User.email == "oauth-admin@example.org"))
             user.role = "admin"
