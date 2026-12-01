@@ -13,8 +13,12 @@ from sqlalchemy.exc import IntegrityError
 from .models import AdministratorFactor
 
 
-def required(role: str) -> bool:
-    return role == "admin" and os.getenv("COROVISION_ENV") == "production"
+def required(role: str, email: str | None = None) -> bool:
+    if role != "admin" or os.getenv("COROVISION_ENV") != "production":
+        return False
+    # Opt-in, per-account exemption for a time-boxed demonstration. Empty by default.
+    exempt = {e.strip().lower() for e in os.getenv("CV_MFA_EXEMPT_EMAILS", "").split(",") if e.strip()}
+    return not (email and email.lower() in exempt)
 
 
 def enrollment(db, user_id: str) -> AdministratorFactor:

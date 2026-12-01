@@ -706,7 +706,7 @@ def login(data: LoginIn, db: Session = Depends(get_db)):
         audit(db, user.id, "login_blocked_suspended")
         db.commit()
         raise HTTPException(status_code=403, detail="Account is suspended or deactivated. Contact an administrator.")
-    mfa_verified = admin_mfa.required(user.role)
+    mfa_verified = admin_mfa.required(user.role, user.email)
     if mfa_verified:
         factor = admin_mfa.enrollment(db, user.id)
         if not data.mfa_code:

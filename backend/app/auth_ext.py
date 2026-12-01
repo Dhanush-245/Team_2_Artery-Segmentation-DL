@@ -366,7 +366,7 @@ def exchange_oauth_ticket(data: TicketIn, db: Session = Depends(get_db)):
     user = db.get(User, ticket.user_id)
     if not user or user.status != "active":
         raise HTTPException(400, "Account unavailable")
-    mfa_verified = admin_mfa.required(user.role)
+    mfa_verified = admin_mfa.required(user.role, user.email)
     if mfa_verified:
         factor = admin_mfa.enrollment(db, user.id)
         if not data.mfa_code:

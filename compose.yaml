@@ -8,6 +8,8 @@ services:
     environment:
       JWT_SECRET: ${JWT_SECRET:?Set a strong private JWT_SECRET}
       COROVISION_ENV: production
+      # Optional comma-separated accounts exempt from the administrator code (demonstrations only).
+      CV_MFA_EXEMPT_EMAILS: ${CV_MFA_EXEMPT_EMAILS:-}
       # Signed-in tab sessions persist across refreshes for at least 309 minutes.
       SESSION_MINUTES: ${SESSION_MINUTES:-480}
       CORS_ORIGINS: ${CORS_ORIGINS:-http://127.0.0.1:8000}
