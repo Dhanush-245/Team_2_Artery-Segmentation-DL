@@ -7,6 +7,8 @@ import { Label } from "../components/prismui/label";
 import Auth7 from "../components/ui/auth-07";
 import { GoogleLogo } from "../SocialLogos";
 import { APP_NAME } from "../sectionMeta";
+import { useNavigate } from "react-router-dom";
+import { isResetPath, isSignUpPath, LOGIN_PATHS } from "../routes";
 import { PasswordRules, passwordMeetsRules } from "./PasswordRules";
 import { registrationOpen, type AuthCapabilities, type LoginHandoff, type MfaChallenge } from "./session";
 
@@ -58,11 +60,12 @@ export default function LoginPage({ capabilities, capabilitiesLoaded, handoff, o
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [invitation, setInvitation] = useState(handoff.invitation);
-  const [registering, setRegistering] = useState(Boolean(handoff.invitation));
+  const [registering, setRegistering] = useState(Boolean(handoff.invitation) || isSignUpPath(window.location.pathname));
   const [mfa, setMfa] = useState<MfaChallenge | null>(handoff.mfa);
   const [mfaCode, setMfaCode] = useState("");
   const [oauthMfaTicket, setOauthMfaTicket] = useState<string | null>(handoff.oauthMfaTicket);
-  const [resetting, setResetting] = useState(false);
+  const [resetting, setResetting] = useState(() => isResetPath(window.location.pathname));
+  const navigate = useNavigate();
   const [resetStep, setResetStep] = useState<"request" | "code" | "choose">("request");
   const [resetContact, setResetContact] = useState("");
   const [resetCode, setResetCode] = useState("");
@@ -81,6 +84,11 @@ export default function LoginPage({ capabilities, capabilitiesLoaded, handoff, o
     setOauthMfaTicket(handoff.oauthMfaTicket);
   }, [handoff.mfa, handoff.oauthMfaTicket]);
 
+  // Keep the address bar in step with the screen: /login, /signup or /forgot-password.
+  useEffect(() => {
+    const target = resetting ? LOGIN_PATHS.reset : registering ? LOGIN_PATHS.signUp : LOGIN_PATHS.signIn;
+    if (window.location.pathname !== target) navigate({ pathname: target, search: window.location.search, hash: window.location.hash }, { replace: true });
+  }, [registering, resetting]);
   useEffect(() => { document.title = `${registering ? "Create account" : resetting ? "Reset password" : "Sign in"} · ${APP_NAME}`; }, [registering, resetting]);
 
   const canRegister = registrationOpen(capabilities, capabilitiesLoaded, invitation);

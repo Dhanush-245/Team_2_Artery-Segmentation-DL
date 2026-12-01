@@ -10,7 +10,7 @@ import {
 } from "./auth/session";
 import { forgetAccount, localDemo, saveDemoAccounts, savedAccounts, type SavedAccount } from "./demoSessions";
 import { restoreUserDesign } from "./designPreview";
-import { DEFAULT_SECTION, SECTION_PATHS, sectionPath } from "./routes";
+import { DEFAULT_SECTION, isLoginPath, LOGIN_PATHS, rememberRequestedPage, SECTION_PATHS, sectionPath, takeRequestedPage } from "./routes";
 import { clearAnalysisLocation } from "./savedRunNavigation";
 
 const Workspace = lazy(() => import("./workspace/Workspace"));
@@ -84,7 +84,18 @@ function App() {
     sessionStorage.setItem(TOKEN_KEY, next);
     setHandoff(EMPTY_HANDOFF);
     setToken(next);
+    // Return to the page that was asked for before sign-in; from /login go to the landing page.
+    const requested = takeRequestedPage();
+    if (requested) navigate(requested, { replace: true });
+    else if (isLoginPath(window.location.pathname)) navigate({ pathname: landingPath(window.location.search), search: window.location.search }, { replace: true });
   }
+
+  // Signed out: the address bar shows the sign-in page, not the workspace page that needs a session.
+  useEffect(() => {
+    if (token || isLoginPath(location.pathname)) return;
+    const search = rememberRequestedPage(location.pathname, location.search);
+    navigate({ pathname: LOGIN_PATHS.signIn, search, hash: location.hash }, { replace: true });
+  }, [token, location.pathname]);
 
   /** Drop a saved-run location (?case_id/image_id/run_id) so it is not reopened by the next session. */
   function clearAnalysisNavigation() {
