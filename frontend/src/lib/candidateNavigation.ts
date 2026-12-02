@@ -1,5 +1,8 @@
 /** Presentation-only mapping of saved path geometry; never alters measurements. */
 export function pathLabel(id: string) { return `Path ${id.replace(/^P/, '')}`; }
+/** One distinct colour per candidate, chosen to stay clear of the cyan mask, yellow crosshair and orange path. */
+const CANDIDATE_COLOURS = ['#ef4444', '#d946ef', '#84cc16', '#8b5cf6', '#22c55e', '#fb7185', '#3b82f6', '#f472b6'];
+export const candidateColour = (index: number) => CANDIDATE_COLOURS[index % CANDIDATE_COLOURS.length];
 export function candidateLabel(id: string) { return `Candidate ${id.replace(/^C/, '')}`; }
 export function pointOnPath(points: number[][], position: number) {
   if (!points.length) return null;

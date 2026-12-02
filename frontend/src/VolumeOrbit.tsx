@@ -160,12 +160,12 @@ export default function VolumeOrbit({ url, token, marker = null, compact = false
         }
       }
       if (data?.world_centre_mm && data.world_radius_mm) {
-        // Stenosis candidates: red rings drawn over the surface, like the mask itself.
+        // Stenosis candidates: coloured rings drawn over the surface, like the mask itself.
         for (const mark of marks) {
           const normalized = mark.position.map((value, axis) => (value - data.world_centre_mm![axis]) / data.world_radius_mm!) as Point;
           const [x, y] = screen(camera(scene.fit(normalized), view));
           context.beginPath(); context.arc(x, y, 9, 0, Math.PI * 2);
-          context.fillStyle = 'rgba(239, 68, 68, .28)'; context.fill();
+          context.fillStyle = mark.color + '55'; context.fill();
           context.strokeStyle = mark.color; context.lineWidth = 2.5; context.stroke();
           context.fillStyle = '#fff'; context.font = 'bold 11px system-ui, sans-serif';
           context.fillText(mark.label, x + 12, y + 4);

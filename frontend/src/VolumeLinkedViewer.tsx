@@ -8,8 +8,8 @@ import { PLANES, centerPosition, clampPan, clampPosition, clampZoom, crosshairFr
 
 /** A place to move every view to: world coordinates (mm) from a candidate, or a voxel index. */
 /** A suspected narrowing to draw on every view: world position (mm) and a short label. */
-export type CandidateMark = { id: string; label: string; ras: number[]; selected: boolean };
-type PlacedMark = { id: string; label: string; ijk: Position; selected: boolean };
+export type CandidateMark = { id: string; label: string; ras: number[]; selected: boolean; color: string };
+type PlacedMark = { id: string; label: string; ijk: Position; selected: boolean; color: string };
 const SLICE_TOLERANCE = 2;
 
 export type ViewTarget = { ras?: [number, number, number]; label: string; nonce: number; scroll?: boolean };
@@ -129,7 +129,7 @@ function PlanePanel({ plane, position, shared, onPosition }: { plane: Plane; pos
           <i className="lv-dot" style={{ left: `${fx * 100}%`, top: `${fy * 100}%` }} />
           {marks.filter(mark => Math.abs(mark.ijk[plane.axis] - index) <= SLICE_TOLERANCE).map(mark => {
             const at = crosshairFraction(plane, mark.ijk, shape);
-            return <b key={mark.id} className={`lv-cand${mark.selected ? " selected" : ""}`} style={{ left: `${at.fx * 100}%`, top: `${at.fy * 100}%` }} title={`${mark.label}: suspected narrowing (research prediction)`}><em>{mark.label}</em></b>;
+            return <b key={mark.id} className={`lv-cand${mark.selected ? " selected" : ""}`} style={{ left: `${at.fx * 100}%`, top: `${at.fy * 100}%`, "--cand": mark.color } as React.CSSProperties} title={`${mark.label}: suspected narrowing (research prediction)`}><em>{mark.label}</em></b>;
           })}
         </div>
       </div>}
@@ -192,8 +192,8 @@ export default function VolumeLinkedViewer({ caseId, runId, token, shape, heatId
     return () => controller.abort();
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [caseId, runId, token, candidateKey]);
-  const marks: PlacedMark[] = showCandidates ? candidates.flatMap(c => placed[c.id] ? [{ id: c.id, label: c.label, ijk: placed[c.id], selected: c.selected }] : []) : [];
-  const surfaceMarks: SurfaceSite[] = showCandidates ? candidates.map(c => ({ position: c.ras as [number, number, number], label: c.label, color: c.selected ? '#fca5a5' : '#ef4444' })) : [];
+  const marks: PlacedMark[] = showCandidates ? candidates.flatMap(c => placed[c.id] ? [{ id: c.id, label: c.label, ijk: placed[c.id], selected: c.selected, color: c.color }] : []) : [];
+  const surfaceMarks: SurfaceSite[] = showCandidates ? candidates.map(c => ({ position: c.ras as [number, number, number], label: c.label, color: c.color })) : [];
   useEffect(() => { onCrosshair?.(position); }, [onCrosshair, position]);
 
   // World coordinates of the crosshair (also drives the 3D marker); one lookup after the crosshair settles.
@@ -274,7 +274,7 @@ export default function VolumeLinkedViewer({ caseId, runId, token, shape, heatId
       <div className="lv-grid">
         {[PLANES[0], PLANES[2], PLANES[1]].map(plane => <PlanePanel key={plane.id} plane={plane} position={position} shared={shared} onPosition={inspectSlice} />)}
         <figure className="lv-panel lv-orbit">
-          <figcaption><strong>3D Vessel View</strong><span>{ras && previewUrl ? "yellow: crosshair · orange: selected path · red: stenosis candidates" : "predicted vessel mask"}</span></figcaption>
+          <figcaption><strong>3D Vessel View</strong><span>{ras && previewUrl ? "yellow: crosshair · orange: selected path · coloured rings: stenosis candidates" : "predicted vessel mask"}</span></figcaption>
           {previewUrl ? <VolumeOrbit url={previewUrl} token={token} marker={ras} onPick={ras => setSurfaceTarget({ras, label: "selected surface point", nonce: Date.now(), scroll: false})} selectedPath={selectedPath} marks={surfaceMarks} compact /> : <p className="muted lv-empty">No saved 3D surface is available for this run. Use the linked slice panels to inspect the source.</p>}
         </figure>
       </div>
