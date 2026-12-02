@@ -35,7 +35,7 @@ function camera([x, y, z]: Point, view: View): Point {
   return [horizontal, cp * z - sp * toward, sp * z + cp * toward];
 }
 
-export default function VolumeOrbit({ url, token, marker = null, compact = false, selectedPath = [], sites = NO_SITES, onPick }: { url: string; token: string; marker?: Point | null; compact?: boolean; selectedPath?: number[][]; sites?: SurfaceSite[]; onPick?: (point: Point) => void }) {
+export default function VolumeOrbit({ url, token, marker = null, compact = false, selectedPath = [], sites = NO_SITES, marks = NO_SITES, onPick }: { url: string; token: string; marker?: Point | null; compact?: boolean; selectedPath?: number[][]; sites?: SurfaceSite[]; marks?: SurfaceSite[]; onPick?: (point: Point) => void }) {
   const [data, setData] = useState<Preview | null>(null);
   const [error, setError] = useState('');
   const [attempt, setAttempt] = useState(0);
@@ -159,6 +159,18 @@ export default function VolumeOrbit({ url, token, marker = null, compact = false
           context.textAlign = 'start'; context.textBaseline = 'alphabetic';
         }
       }
+      if (data?.world_centre_mm && data.world_radius_mm) {
+        // Stenosis candidates: red rings drawn over the surface, like the mask itself.
+        for (const mark of marks) {
+          const normalized = mark.position.map((value, axis) => (value - data.world_centre_mm![axis]) / data.world_radius_mm!) as Point;
+          const [x, y] = screen(camera(scene.fit(normalized), view));
+          context.beginPath(); context.arc(x, y, 9, 0, Math.PI * 2);
+          context.fillStyle = 'rgba(239, 68, 68, .28)'; context.fill();
+          context.strokeStyle = mark.color; context.lineWidth = 2.5; context.stroke();
+          context.fillStyle = '#fff'; context.font = 'bold 11px system-ui, sans-serif';
+          context.fillText(mark.label, x + 12, y + 4);
+        }
+      }
       if (markerPoint) {
         const [mx, my] = screen(camera(scene.fit(markerPoint), view));
         context.beginPath(); context.arc(mx, my, 6, 0, Math.PI * 2); context.strokeStyle = '#fde047'; context.lineWidth = 2; context.stroke();
@@ -186,7 +198,7 @@ export default function VolumeOrbit({ url, token, marker = null, compact = false
     const observer = new ResizeObserver(draw);
     observer.observe(element);
     return () => observer.disconnect();
-  }, [scene, view, grid, markerPoint, selectedPath, data, surfaceOpacity, sites]);
+  }, [scene, view, grid, markerPoint, selectedPath, data, surfaceOpacity, sites, marks]);
 
   // Wheel zoom needs a non-passive listener so the page does not scroll while zooming.
   useEffect(() => {

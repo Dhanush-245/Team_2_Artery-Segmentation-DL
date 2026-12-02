@@ -2,17 +2,22 @@ import { readViewerSession, saveViewerSession } from "./lib/viewerSession";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { Loader2, Maximize2, Minimize2, RotateCcw, ZoomIn, ZoomOut } from "lucide-react";
 import { apiUrl } from "./api";
-import VolumeOrbit from "./VolumeOrbit";
+import VolumeOrbit, { type SurfaceSite } from "./VolumeOrbit";
 import { WINDOW_PRESETS } from "./VolumeMprViewer";
 import { PLANES, centerPosition, clampPan, clampPosition, clampZoom, crosshairFraction, positionFromClick, stepAlong, type Plane, type Position } from "./lib/linkedViews";
 
 /** A place to move every view to: world coordinates (mm) from a candidate, or a voxel index. */
+/** A suspected narrowing to draw on every view: world position (mm) and a short label. */
+export type CandidateMark = { id: string; label: string; ras: number[]; selected: boolean };
+type PlacedMark = { id: string; label: string; ijk: Position; selected: boolean };
+const SLICE_TOLERANCE = 2;
+
 export type ViewTarget = { ras?: [number, number, number]; label: string; nonce: number; scroll?: boolean };
 
-type Shared = { caseId: string; runId: string; token: string; shape: number[]; win: number; level: number; opacity: number; heatId?: string; heatOpacity: number; zoom: number; maskVersion: number | null; focusRevision: number; axisCodes: string[]; cardinal: boolean };
+type Shared = { caseId: string; runId: string; token: string; shape: number[]; win: number; level: number; opacity: number; heatId?: string; heatOpacity: number; zoom: number; maskVersion: number | null; focusRevision: number; marks: PlacedMark[]; axisCodes: string[]; cardinal: boolean };
 
 function PlanePanel({ plane, position, shared, onPosition }: { plane: Plane; position: Position; shared: Shared; onPosition: (next: Position) => void }) {
-  const { caseId, runId, token, shape, win, level, opacity, heatId, heatOpacity, zoom: linkedZoom, maskVersion, focusRevision, axisCodes, cardinal } = shared;
+  const { caseId, runId, token, shape, win, level, opacity, heatId, heatOpacity, zoom: linkedZoom, maskVersion, focusRevision, marks, axisCodes, cardinal } = shared;
   const [localZoom, setLocalZoom] = useState<{ value: number; linkedZoom: number; focusRevision: number } | null>(null);
   const zoom = localZoom?.linkedZoom === linkedZoom && localZoom.focusRevision === focusRevision ? localZoom.value : linkedZoom;
   const setPanelZoom = (value: number) => setLocalZoom({ value: clampZoom(value), linkedZoom, focusRevision });
@@ -122,6 +127,10 @@ function PlanePanel({ plane, position, shared, onPosition }: { plane: Plane; pos
           <img ref={picture} src={image} alt="" draggable={false} onLoad={event => setRatio(event.currentTarget.naturalWidth / event.currentTarget.naturalHeight)} />
           <i className="lv-line lv-v" style={{ left: `${fx * 100}%` }} /><i className="lv-line lv-h" style={{ top: `${fy * 100}%` }} />
           <i className="lv-dot" style={{ left: `${fx * 100}%`, top: `${fy * 100}%` }} />
+          {marks.filter(mark => Math.abs(mark.ijk[plane.axis] - index) <= SLICE_TOLERANCE).map(mark => {
+            const at = crosshairFraction(plane, mark.ijk, shape);
+            return <b key={mark.id} className={`lv-cand${mark.selected ? " selected" : ""}`} style={{ left: `${at.fx * 100}%`, top: `${at.fy * 100}%` }} title={`${mark.label}: suspected narrowing (research prediction)`}><em>{mark.label}</em></b>;
+          })}
         </div>
       </div>}
       {cardinal && axisCodes.length === 3 && <>
@@ -137,10 +146,10 @@ function PlanePanel({ plane, position, shared, onPosition }: { plane: Plane; pos
 }
 
 type Props = { caseId: string; runId: string; token: string; shape: number[]; heatId?: string; heatLabel?: string;
-  previewUrl?: string | null; target?: ViewTarget | null; maskVersion?: number | null; onCrosshair?: (position: Position) => void; children?: ReactNode; selectedPath?: number[][]; candidatePanel?: ReactNode };
+  previewUrl?: string | null; target?: ViewTarget | null; maskVersion?: number | null; onCrosshair?: (position: Position) => void; children?: ReactNode; selectedPath?: number[][]; candidatePanel?: ReactNode; candidates?: CandidateMark[] };
 
 /** Four linked panels (axial, coronal, sagittal, 3D surface) sharing one crosshair, window/level and overlay settings. */
-export default function VolumeLinkedViewer({ caseId, runId, token, shape, heatId, heatLabel, previewUrl, target, maskVersion = null, onCrosshair, children, selectedPath, candidatePanel }: Props) {
+export default function VolumeLinkedViewer({ caseId, runId, token, shape, heatId, heatLabel, previewUrl, target, maskVersion = null, onCrosshair, children, selectedPath, candidatePanel, candidates = [] }: Props) {
   const sessionKey = `${caseId}.${runId}.viewport`;
   const [saved] = useState(() => readViewerSession<null | { position: Position; win: number; level: number; opacity: number; zoom: number }>(sessionKey, null));
   const [surfaceTarget, setSurfaceTarget] = useState<ViewTarget | null>(null);
@@ -156,6 +165,8 @@ export default function VolumeLinkedViewer({ caseId, runId, token, shape, heatId
   const [heatOpacity, setHeatOpacity] = useState(70);
   const [zoom, setZoom] = useState(saved?.zoom ?? 1);
   const [ras, setRas] = useState<[number, number, number] | null>(null);
+  const [showCandidates, setShowCandidates] = useState(() => readViewerSession(sessionKey + '.cand', true));
+  const [placed, setPlaced] = useState<Record<string, Position>>({});
   const [note, setNote] = useState("");
   const [full, setFull] = useState(false);
   const root = useRef<HTMLElement>(null);
@@ -165,6 +176,24 @@ export default function VolumeLinkedViewer({ caseId, runId, token, shape, heatId
 
   useEffect(() => { saveViewerSession(sessionKey, { position, win, level, opacity, zoom }); }, [sessionKey, position, win, level, opacity, zoom]);
   useEffect(() => { saveViewerSession(sessionKey + '.mask', showMask); }, [sessionKey, showMask]);
+  useEffect(() => { saveViewerSession(sessionKey + '.cand', showCandidates); }, [sessionKey, showCandidates]);
+
+  // Convert each candidate's world position into a voxel position once, so it can be drawn on every slice.
+  const candidateKey = candidates.map(c => `${c.id}:${c.ras.join(",")}`).join("|");
+  useEffect(() => {
+    if (!candidates.length) { setPlaced({}); return; }
+    const controller = new AbortController();
+    Promise.all(candidates.map(async c => {
+      const [x, y, z] = c.ras;
+      const response = await fetch(apiUrl(`/api/cases/${caseId}/volumes/analyses/${runId}/locate?x=${x}&y=${y}&z=${z}`), { headers: { Authorization: `Bearer ${token}` }, signal: controller.signal });
+      const body = response.ok ? await response.json() : null;
+      return body && body.inside_volume !== false ? [c.id, body.ijk as Position] as const : null;
+    })).then(rows => { if (!controller.signal.aborted) setPlaced(Object.fromEntries(rows.filter((row): row is readonly [string, Position] => row !== null))); }).catch(() => undefined);
+    return () => controller.abort();
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [caseId, runId, token, candidateKey]);
+  const marks: PlacedMark[] = showCandidates ? candidates.flatMap(c => placed[c.id] ? [{ id: c.id, label: c.label, ijk: placed[c.id], selected: c.selected }] : []) : [];
+  const surfaceMarks: SurfaceSite[] = showCandidates ? candidates.map(c => ({ position: c.ras as [number, number, number], label: c.label, color: c.selected ? '#fca5a5' : '#ef4444' })) : [];
   useEffect(() => { onCrosshair?.(position); }, [onCrosshair, position]);
 
   // World coordinates of the crosshair (also drives the 3D marker); one lookup after the crosshair settles.
@@ -204,7 +233,7 @@ export default function VolumeLinkedViewer({ caseId, runId, token, shape, heatId
   }, []);
   const toggleFull = () => { if (document.fullscreenElement) void document.exitFullscreen(); else void root.current?.requestFullscreen?.(); };
   const preset = WINDOW_PRESETS.find(p => p.window === win && p.level === level)?.id ?? "custom";
-  const shared: Shared = { caseId, runId, token, shape, win, level, opacity: showMask ? opacity : 0, heatId: showMask ? heatId : undefined, heatOpacity, zoom, maskVersion, focusRevision, ...orientation };
+  const shared: Shared = { caseId, runId, token, shape, win, level, opacity: showMask ? opacity : 0, heatId: showMask ? heatId : undefined, heatOpacity, zoom, maskVersion, focusRevision, marks, ...orientation };
 
   return <section ref={root} id="v3d-viewer" className={`lv-viewer${full ? " lv-full" : ""}`} aria-labelledby="lv-title">
     <div className="volume-mpr-heading">
@@ -225,6 +254,7 @@ export default function VolumeLinkedViewer({ caseId, runId, token, shape, heatId
         <label>W<input type="number" min={1} max={5000} value={win} onChange={event => setWin(Math.max(1, Number(event.target.value) || 1))} /></label>
         <label>L<input type="number" min={-1500} max={3000} value={level} onChange={event => setLevel(Number(event.target.value) || 0)} /></label>
         <button type="button" className="lv-goto" aria-pressed={showMask} onClick={() => setShowMask(v => !v)}>{showMask ? "Show original CTA" : "Show segmentation"}</button>
+        {candidates.length > 0 && <button type="button" className="lv-goto" aria-pressed={showCandidates} onClick={() => setShowCandidates(v => !v)}>{showCandidates ? "Hide stenosis candidates" : "Show stenosis candidates"}</button>}
         <label className="volume-mpr-opacity"><span>Segmentation opacity {opacity}%</span><input type="range" min={0} max={100} value={opacity} onChange={event => setOpacity(Number(event.target.value))} aria-label="Mask overlay opacity" /></label>
         {heatId && <label className="volume-mpr-opacity"><span>{heatLabel ?? "Attribution"} {heatOpacity}%</span><input type="range" min={0} max={100} value={heatOpacity} onChange={event => setHeatOpacity(Number(event.target.value))} aria-label="Attribution overlay opacity" /></label>}
         <span className="volume-orbit-divider" aria-hidden="true" />
@@ -244,8 +274,8 @@ export default function VolumeLinkedViewer({ caseId, runId, token, shape, heatId
       <div className="lv-grid">
         {[PLANES[0], PLANES[2], PLANES[1]].map(plane => <PlanePanel key={plane.id} plane={plane} position={position} shared={shared} onPosition={inspectSlice} />)}
         <figure className="lv-panel lv-orbit">
-          <figcaption><strong>3D Vessel View</strong><span>{ras && previewUrl ? "yellow: crosshair · orange: selected path" : "predicted vessel mask"}</span></figcaption>
-          {previewUrl ? <VolumeOrbit url={previewUrl} token={token} marker={ras} onPick={ras => setSurfaceTarget({ras, label: "selected surface point", nonce: Date.now(), scroll: false})} selectedPath={selectedPath} compact /> : <p className="muted lv-empty">No saved 3D surface is available for this run. Use the linked slice panels to inspect the source.</p>}
+          <figcaption><strong>3D Vessel View</strong><span>{ras && previewUrl ? "yellow: crosshair · orange: selected path · red: stenosis candidates" : "predicted vessel mask"}</span></figcaption>
+          {previewUrl ? <VolumeOrbit url={previewUrl} token={token} marker={ras} onPick={ras => setSurfaceTarget({ras, label: "selected surface point", nonce: Date.now(), scroll: false})} selectedPath={selectedPath} marks={surfaceMarks} compact /> : <p className="muted lv-empty">No saved 3D surface is available for this run. Use the linked slice panels to inspect the source.</p>}
         </figure>
       </div>
       {candidatePanel}
