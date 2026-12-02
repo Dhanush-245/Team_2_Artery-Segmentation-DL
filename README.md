@@ -185,12 +185,14 @@ Figures are research measurements on the stated cohort and are not clinical perf
 | ASOCA | 3D coronary CTA | External check only | Dice 0.3573, HD95 21.48 mm | Check of the ImageCAS model |
 | DCA1 (also written DCA/ICA) | 2D X-ray angiography, 134 images | Trained by Kedar Muley: baseline U-Net and Attention Residual U-Net, plus centerline, diameter, stenosis severity, Grad-CAM and reports | Reported on 21 held-out images: Attention ResU-Net Dice 0.7699, U-Net Dice 0.7539 | No. His separate pipeline is on the `Kedar-muley` branch |
 | DCA1 | 2D X-ray angiography | External check of the frozen app model (not trained on DCA1) | Mean Dice 0.572 on 129 image and mask pairs | Check of the ARCADE model |
+| ARCADE (team member work) | 2D X-ray angiography | Trained by Rishika Nakirtha: U-Net for the syntax and stenosis tasks, with post-processing and vessel structure extraction | Scripts on the `Rishika-Nakirtha` branch; no scores were checked here | No. Separate pipeline |
+| AortaSeg-60 (six categories) | 3D aorta CT/CTA | Trained and evaluated by Goutham Teja: 3D U-Net (48,673 parameters) on Anev, Nat, Old, Dissec, Ven and Young scans, with post-processing and Tversky-loss fine-tuning | Reported whole-volume baseline Dice: Anev 0.684, Dissec 0.542, Old 0.333, Ven 0.070, Nat 0.018, Young 0.040. Patch-level Dice 0.815 is not comparable | No. Separate pipeline on the `goutham-teja` branch |
 | CADICA | 2D angiography videos | Partly trained: 2 epochs recorded, final test pending | Frozen-model external check: lesion recall 0.436, precision 0.176 | No |
 | Aorta (Aorta128, AortaSeg) | 3D CT and CTA | Baseline trained on pseudo-labels | Not expert-validated. 48 AortaSeg cases are quarantined | Working baseline, not validated |
 | Hepatic | 3D CT | 3D model trained | Not connected to the application | No |
 | Mendeley | 2D angiography frames | Not trained: too few frames remain after removing overlaps with the test split | None | No |
 
-Kedar Muley's DCA1 numbers come from his branch README and were not re-run here. His model files are not in the repository. DCA1 is a different dataset and split from the ARCADE model used in the app, so the two sets of 2D scores must not be compared directly.
+Kedar Muley's DCA1 numbers and Goutham Teja's AortaSeg baselines come from their branch documents and were not re-run here. Goutham's fine-tuned scores in his status file are expected gains, not measurements, so they are not listed. His model files are not in the repository. DCA1 is a different dataset and split from the ARCADE model used in the app, so the two sets of 2D scores must not be compared directly.
 
 ## Project status
 
