@@ -10,6 +10,11 @@ type MaskComponent = { id: number; foreground_voxels: number; points: Point[] };
 type SurfaceMesh = { vertices: Point[]; faces: [number, number, number][]; face_components?: number[]; step_voxels?: number | null };
 type Preview = { world_centre_mm?: Point; world_radius_mm?: number; foreground_voxels: number; component_count: number; mesh?: SurfaceMesh; components: MaskComponent[]; points: Point[] };
 export type SurfaceSite = { position: Point; label: string; color: string };
+/** A measured stretch of one candidate's vessel path (world mm), shaded on the surface in the candidate's colour. */
+export type SurfaceRegion = { color: string; points: number[][] };
+const NO_REGIONS: SurfaceRegion[] = [];
+const REGION_RADIUS_MM = 2.5;
+const shadeHex = (hex: string, shade: number) => `rgb(${[1, 3, 5].map(i => Math.round(parseInt(hex.slice(i, i + 2), 16) * (0.35 + 0.65 * shade))).join(',')})`;
 const NO_SITES: SurfaceSite[] = [];
 type View = { yaw: number; pitch: number; zoom: number };
 
@@ -35,7 +40,7 @@ function camera([x, y, z]: Point, view: View): Point {
   return [horizontal, cp * z - sp * toward, sp * z + cp * toward];
 }
 
-export default function VolumeOrbit({ url, token, marker = null, compact = false, selectedPath = [], sites = NO_SITES, marks = NO_SITES, onPick }: { url: string; token: string; marker?: Point | null; compact?: boolean; selectedPath?: number[][]; sites?: SurfaceSite[]; marks?: SurfaceSite[]; onPick?: (point: Point) => void }) {
+export default function VolumeOrbit({ url, token, marker = null, compact = false, selectedPath = [], sites = NO_SITES, marks = NO_SITES, regions = NO_REGIONS, onPick }: { url: string; token: string; marker?: Point | null; compact?: boolean; selectedPath?: number[][]; sites?: SurfaceSite[]; marks?: SurfaceSite[]; regions?: SurfaceRegion[]; onPick?: (point: Point) => void }) {
   const [data, setData] = useState<Preview | null>(null);
   const [error, setError] = useState('');
   const [attempt, setAttempt] = useState(0);
@@ -93,6 +98,24 @@ export default function VolumeOrbit({ url, token, marker = null, compact = false
       half, floor: (min[2] - centre[2]) / half - 0.08 };
   }, [data, showAll]);
 
+  /** Colour for each visible face that lies on a candidate's measured stretch; null elsewhere. */
+  const faceTint = useMemo<(string | null)[]>(() => {
+    if (!scene?.hasMesh || !regions.length || !data?.world_centre_mm || !data.world_radius_mm) return [];
+    const [cx, cy, cz] = data.world_centre_mm, radius = data.world_radius_mm;
+    const reach = (REGION_RADIUS_MM / radius) / scene.half;
+    const shaped = regions.map(region => ({ color: region.color, points: region.points.map(p => scene.fit([(p[0] - cx) / radius, (p[1] - cy) / radius, (p[2] - cz) / radius])) }));
+    return scene.faces.map(item => {
+      const [a, b, c] = item.face.map(index => scene.vertices[index]);
+      const mid = [(a[0] + b[0] + c[0]) / 3, (a[1] + b[1] + c[1]) / 3, (a[2] + b[2] + c[2]) / 3];
+      let best: string | null = null, bestDistance = reach;
+      for (const region of shaped) for (const p of region.points) {
+        const distance = Math.hypot(p[0] - mid[0], p[1] - mid[1], p[2] - mid[2]);
+        if (distance <= bestDistance) { bestDistance = distance; best = region.color; }
+      }
+      return best;
+    });
+  }, [scene, regions, data]);
+
   useEffect(() => {
     const element = canvas.current;
     const context = element?.getContext('2d');
@@ -118,9 +141,9 @@ export default function VolumeOrbit({ url, token, marker = null, compact = false
       if (scene.hasMesh) {
         const cam = scene.vertices.map(v => camera(v, view));
         const light = camera(LIGHT, view);
-        const ordered = scene.faces.map(item => ({ ...item, depth: (cam[item.face[0]][2] + cam[item.face[1]][2] + cam[item.face[2]][2]) / 3 }))
+        const ordered = scene.faces.map((item, faceIndex) => ({ ...item, tint: faceTint[faceIndex] ?? null, depth: (cam[item.face[0]][2] + cam[item.face[1]][2] + cam[item.face[2]][2]) / 3 }))
           .sort((a, b) => a.depth - b.depth);
-        for (const { face, component } of ordered) {
+        for (const { face, component, tint } of ordered) {
           const [a, b, c] = face.map(index => cam[index]);
           const normal = normalize([(b[1] - a[1]) * (c[2] - a[2]) - (b[2] - a[2]) * (c[1] - a[1]),
             (b[2] - a[2]) * (c[0] - a[0]) - (b[0] - a[0]) * (c[2] - a[2]), (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])]);
@@ -128,7 +151,7 @@ export default function VolumeOrbit({ url, token, marker = null, compact = false
           const [hue, saturation] = component === 1 ? [188, 72] : [32, 85];
           const [p0, p1, p2] = [a, b, c].map(screen);
           context.beginPath(); context.moveTo(...p0); context.lineTo(...p1); context.lineTo(...p2); context.closePath();
-          context.fillStyle = `hsl(${hue} ${saturation}% ${Math.round(20 + shade * 48)}%)`;
+          context.fillStyle = tint ? shadeHex(tint, shade) : `hsl(${hue} ${saturation}% ${Math.round(20 + shade * 48)}%)`;
           context.fill(); context.strokeStyle = context.fillStyle; context.lineWidth = 0.5; context.stroke();
         }
       } else {
@@ -198,7 +221,7 @@ export default function VolumeOrbit({ url, token, marker = null, compact = false
     const observer = new ResizeObserver(draw);
     observer.observe(element);
     return () => observer.disconnect();
-  }, [scene, view, grid, markerPoint, selectedPath, data, surfaceOpacity, sites, marks]);
+  }, [scene, view, grid, markerPoint, selectedPath, data, surfaceOpacity, sites, marks, faceTint]);
 
   // Wheel zoom needs a non-passive listener so the page does not scroll while zooming.
   useEffect(() => {

@@ -173,6 +173,11 @@ function VolumeCase({caseId, token, readOnly = false, anatomy = 'coronary', hist
 
   const geometry = report?.experimental_geometry;
   const candidates = geometry?.candidates ?? [];
+  const measuredStretch = (candidate: (typeof candidates)[number]) => {
+    const indices = [...(candidate.reference_indices?.proximal ?? []), ...(candidate.reference_indices?.distal ?? [])];
+    const points = geometry?.paths?.find(path => path.id === candidate.path_id)?.points_ras_mm;
+    return indices.length && points ? points.slice(Math.max(0, Math.min(...indices)), Math.max(...indices) + 1) : undefined;
+  };
   const selectedCandidate = candidates.find(candidate => candidate.id === candidateId) ?? candidates[0];
   const selectCandidate = (candidate: VolumeCandidate, scroll = true) => {
     setCandidateId(candidate.id);
@@ -250,7 +255,7 @@ function VolumeCase({caseId, token, readOnly = false, anatomy = 'coronary', hist
           </section>
           <VolumeSourcePanel caseId={caseId} runId={selected.id} token={token} input_kind={selected.input_kind} source_shape={selected.result.source_shape} preprocessing={selected.result.preprocessing} hasSourceGridMask={selected.status === 'completed'} />
           {selected.status === 'completed' && <VolumeLinkedViewer key={`lv-${selected.id}`} caseId={caseId} runId={selected.id} token={token} shape={selected.result.source_shape} heatId={heat.id} heatLabel={heat.label}
-            previewUrl={selected.preview_url} candidates={candidates.map((c, index) => ({ id: c.id, label: c.id, ras: c.location_ras_mm, selected: c.id === selectedCandidate?.id, color: candidateColour(index) }))} target={viewTarget} selectedPath={activePath?.points_ras_mm} candidatePanel={candidates.length > 0 ? <><VolumeCandidateList candidates={candidates} selectedId={selectedCandidate?.id} onSelect={selectCandidate} /><p className="caption">Yellow: crosshair · orange: selected path. Artery names need reviewer identification.</p><div className="lv-candidate-actions"><a className="lv-goto" href="#v3d-measurements">Review selected candidate measurements</a><a className="lv-goto" href="#v3d-vessel" onClick={() => { if (selectedCandidate) setFocusPath({id: selectedCandidate.path_id, nonce: Date.now()}); }}>Open CPR at selection</a></div></> : null} maskVersion={maskVersion} onCrosshair={setCrosshair}>
+            previewUrl={selected.preview_url} candidates={candidates.map((c, index) => ({ id: c.id, label: c.id, ras: c.location_ras_mm, selected: c.id === selectedCandidate?.id, color: candidateColour(index), region: measuredStretch(c) }))} target={viewTarget} selectedPath={activePath?.points_ras_mm} candidatePanel={candidates.length > 0 ? <><VolumeCandidateList candidates={candidates} selectedId={selectedCandidate?.id} onSelect={selectCandidate} /><p className="caption">Yellow: crosshair · orange: selected path. Artery names need reviewer identification.</p><div className="lv-candidate-actions"><a className="lv-goto" href="#v3d-measurements">Review selected candidate measurements</a><a className="lv-goto" href="#v3d-vessel" onClick={() => { if (selectedCandidate) setFocusPath({id: selectedCandidate.path_id, nonce: Date.now()}); }}>Open CPR at selection</a></div></> : null} maskVersion={maskVersion} onCrosshair={setCrosshair}>
             <VolumeMprViewer key={`mpr-${selected.id}`} caseId={caseId} runId={selected.id} token={token} shape={selected.result.source_shape} heatId={heat.id} heatLabel={heat.label} />
           </VolumeLinkedViewer>}
           {selected.status === 'completed' && <VolumeMaskReviewPanel key={`mr-${selected.id}`} caseId={caseId} runId={selected.id} token={token} activeVersion={maskVersion} onUseVersion={setMaskVersion} crosshair={crosshair}

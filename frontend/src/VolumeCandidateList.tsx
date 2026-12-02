@@ -5,7 +5,7 @@ export type VolumeCandidate = {
   minimum_area_mm2?: number; reference_area_mm2?: number; area_narrowing_percent?: number;
   narrowing_percent: number; severity: string | null; location_ras_mm: number[];
   sensitivity?: { narrowing_percent_range?: number[]; values?: { step_mm: number; narrowing_percent: number }[] };
-  abstention_reasons?: string[]; cross_sections?: LumenSection[];
+  abstention_reasons?: string[]; reference_indices?: { proximal?: number[]; distal?: number[] }; cross_sections?: LumenSection[];
 };
 export default function VolumeCandidateList({ candidates, selectedId, onSelect }: { candidates: VolumeCandidate[]; selectedId?: string; onSelect: (candidate: VolumeCandidate) => void }) {
   return <div className="candidate-picker" aria-label="Select a geometry candidate">

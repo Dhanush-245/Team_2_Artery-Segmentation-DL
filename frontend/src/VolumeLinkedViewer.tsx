@@ -2,13 +2,13 @@ import { readViewerSession, saveViewerSession } from "./lib/viewerSession";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { Loader2, Maximize2, Minimize2, RotateCcw, ZoomIn, ZoomOut } from "lucide-react";
 import { apiUrl } from "./api";
-import VolumeOrbit, { type SurfaceSite } from "./VolumeOrbit";
+import VolumeOrbit, { type SurfaceRegion, type SurfaceSite } from "./VolumeOrbit";
 import { WINDOW_PRESETS } from "./VolumeMprViewer";
 import { PLANES, centerPosition, clampPan, clampPosition, clampZoom, crosshairFraction, positionFromClick, stepAlong, type Plane, type Position } from "./lib/linkedViews";
 
 /** A place to move every view to: world coordinates (mm) from a candidate, or a voxel index. */
 /** A suspected narrowing to draw on every view: world position (mm) and a short label. */
-export type CandidateMark = { id: string; label: string; ras: number[]; selected: boolean; color: string };
+export type CandidateMark = { id: string; label: string; ras: number[]; selected: boolean; color: string; region?: number[][] };
 type PlacedMark = { id: string; label: string; ijk: Position; selected: boolean; color: string };
 const SLICE_TOLERANCE = 2;
 
@@ -18,6 +18,7 @@ type Shared = { caseId: string; runId: string; token: string; shape: number[]; w
 
 function PlanePanel({ plane, position, shared, onPosition }: { plane: Plane; position: Position; shared: Shared; onPosition: (next: Position) => void }) {
   const { caseId, runId, token, shape, win, level, opacity, heatId, heatOpacity, zoom: linkedZoom, maskVersion, focusRevision, marks, axisCodes, cardinal } = shared;
+  const regionIds = marks.map(mark => mark.id).join(",");
   const [localZoom, setLocalZoom] = useState<{ value: number; linkedZoom: number; focusRevision: number } | null>(null);
   const zoom = localZoom?.linkedZoom === linkedZoom && localZoom.focusRevision === focusRevision ? localZoom.value : linkedZoom;
   const setPanelZoom = (value: number) => setLocalZoom({ value: clampZoom(value), linkedZoom, focusRevision });
@@ -40,6 +41,7 @@ function PlanePanel({ plane, position, shared, onPosition }: { plane: Plane; pos
     const controller = new AbortController();
     const query = new URLSearchParams({ axis: String(plane.axis), index: String(index), window: String(win), level: String(level), opacity: String(opacity / 100) });
     if (maskVersion !== null) query.set("mask_version", String(maskVersion));
+    else if (regionIds) query.set("regions", regionIds);
     if (heatId) { query.set("xai", heatId); query.set("xai_opacity", String(heatOpacity / 100)); }
     const timer = setTimeout(async () => {
       setLoading(true); setError("");
@@ -55,7 +57,7 @@ function PlanePanel({ plane, position, shared, onPosition }: { plane: Plane; pos
       } finally { if (!controller.signal.aborted) setLoading(false); }
     }, 100);
     return () => { clearTimeout(timer); controller.abort(); };
-  }, [caseId, runId, token, plane.axis, index, win, level, opacity, heatId, heatOpacity, maskVersion]);
+  }, [caseId, runId, token, plane.axis, index, win, level, opacity, heatId, heatOpacity, maskVersion, regionIds]);
   useEffect(() => () => { if (current.current) URL.revokeObjectURL(current.current); }, []);
   useEffect(() => {
     const box = frame.current?.getBoundingClientRect();
@@ -193,6 +195,7 @@ export default function VolumeLinkedViewer({ caseId, runId, token, shape, heatId
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [caseId, runId, token, candidateKey]);
   const marks: PlacedMark[] = showCandidates ? candidates.flatMap(c => placed[c.id] ? [{ id: c.id, label: c.label, ijk: placed[c.id], selected: c.selected, color: c.color }] : []) : [];
+  const surfaceRegions: SurfaceRegion[] = showCandidates && maskVersion === null ? candidates.flatMap(c => c.region?.length ? [{ color: c.color, points: c.region }] : []) : [];
   const surfaceMarks: SurfaceSite[] = showCandidates ? candidates.map(c => ({ position: c.ras as [number, number, number], label: c.label, color: c.color })) : [];
   useEffect(() => { onCrosshair?.(position); }, [onCrosshair, position]);
 
@@ -274,8 +277,8 @@ export default function VolumeLinkedViewer({ caseId, runId, token, shape, heatId
       <div className="lv-grid">
         {[PLANES[0], PLANES[2], PLANES[1]].map(plane => <PlanePanel key={plane.id} plane={plane} position={position} shared={shared} onPosition={inspectSlice} />)}
         <figure className="lv-panel lv-orbit">
-          <figcaption><strong>3D Vessel View</strong><span>{ras && previewUrl ? "yellow: crosshair · orange: selected path · coloured rings: stenosis candidates" : "predicted vessel mask"}</span></figcaption>
-          {previewUrl ? <VolumeOrbit url={previewUrl} token={token} marker={ras} onPick={ras => setSurfaceTarget({ras, label: "selected surface point", nonce: Date.now(), scroll: false})} selectedPath={selectedPath} marks={surfaceMarks} compact /> : <p className="muted lv-empty">No saved 3D surface is available for this run. Use the linked slice panels to inspect the source.</p>}
+          <figcaption><strong>3D Vessel View</strong><span>{ras && previewUrl ? "yellow: crosshair · orange: selected path · coloured rings and shading: measured stretch of each stenosis candidate (research estimate, not a validated lesion extent)" : "predicted vessel mask"}</span></figcaption>
+          {previewUrl ? <VolumeOrbit url={previewUrl} token={token} marker={ras} onPick={ras => setSurfaceTarget({ras, label: "selected surface point", nonce: Date.now(), scroll: false})} selectedPath={selectedPath} marks={surfaceMarks} regions={surfaceRegions} compact /> : <p className="muted lv-empty">No saved 3D surface is available for this run. Use the linked slice panels to inspect the source.</p>}
         </figure>
       </div>
       {candidatePanel}
