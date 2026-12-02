@@ -277,7 +277,7 @@ export default function VolumeLinkedViewer({ caseId, runId, token, shape, heatId
       <div className="lv-grid">
         {[PLANES[0], PLANES[2], PLANES[1]].map(plane => <PlanePanel key={plane.id} plane={plane} position={position} shared={shared} onPosition={inspectSlice} />)}
         <figure className="lv-panel lv-orbit">
-          <figcaption><strong>3D Vessel View</strong><span>{ras && previewUrl ? "yellow: crosshair · orange: selected path · coloured rings and shading: measured stretch of each stenosis candidate (research estimate, not a validated lesion extent)" : "predicted vessel mask"}</span></figcaption>
+          <figcaption><strong>3D Vessel View</strong><span>{ras && previewUrl ? "yellow: crosshair · orange: selected path · cyan: segmentation · red rings and shading: stenosis candidates, measured stretch (research estimate, not a validated lesion extent)" : "predicted vessel mask"}</span></figcaption>
           {previewUrl ? <VolumeOrbit url={previewUrl} token={token} marker={ras} onPick={ras => setSurfaceTarget({ras, label: "selected surface point", nonce: Date.now(), scroll: false})} selectedPath={selectedPath} marks={surfaceMarks} regions={surfaceRegions} compact /> : <p className="muted lv-empty">No saved 3D surface is available for this run. Use the linked slice panels to inspect the source.</p>}
         </figure>
       </div>

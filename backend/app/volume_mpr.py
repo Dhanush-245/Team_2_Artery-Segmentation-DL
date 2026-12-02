@@ -49,7 +49,7 @@ def slice_from_coarse(coarse, coarse_affine, source, axis, index, cropped=False)
 
 
 # One colour per candidate, in candidate order. Matches the viewer's candidate colours.
-CANDIDATE_COLOURS = ['#ef4444', '#d946ef', '#84cc16', '#8b5cf6', '#22c55e', '#fb7185', '#3b82f6', '#f472b6']
+STENOSIS_COLOUR = '#e11d48'  # one colour for every stenosis candidate; segmentation stays cyan
 REGION_RADIUS_MM = 2.5
 
 
@@ -75,7 +75,7 @@ def _candidate_regions(mask_path: str, mtime_ns: int, size: int):
             continue
         points = np.asarray(path['points_ras_mm'], dtype=float)
         low, high = max(0, min(indices)), min(len(points) - 1, max(indices))
-        regions[candidate['id']] = (_hex_rgb(CANDIDATE_COLOURS[number % len(CANDIDATE_COLOURS)]), points[low:high + 1])
+        regions[candidate['id']] = (_hex_rgb(STENOSIS_COLOUR), points[low:high + 1])
     return regions
 
 
