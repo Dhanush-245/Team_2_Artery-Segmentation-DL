@@ -508,7 +508,7 @@ cd frontend && npm run build
 - Updated the image seeder to store generated demo credentials only in the isolated writable demo volume, never in the image or repository. The local demo app now has seven synthetic active roles (`admin`, `doctor`, `clinician`, `researcher`, `ml_engineer`, `technician`, `viewer`). Its loopback-only role-switch endpoint returned **7** accounts after startup. The documented `?demo_role=admin` local URL was opened to select the demo administrator and expose the other roles through the app sidebar.
 - Docker bridge handling is restricted to the explicit `CV_LOCAL_DEMO_DOCKER_PROXY=1` demo profile, requires a loopback Host origin, and is prohibited by production environment validation. The profile must not be deployed. No credentials/tokens were printed, committed, published, or copied to the normal application database.
 
-## 20 November 2026 — Remaining-work completion (Assistant session)
+## 20 November 2026 — Remaining-work completion (Claude session)
 
 - **Threshold sweep (R-01):** The Kaggle sweep v2 had completed (return code 0, 231.5 s, test not loaded); its full results were only in the notebook log. The 0.25 baseline reproduced exactly. No threshold passed the predeclared gates, so score 0.25 / pixel 0.5 are retained and frozen. Evidence: `reports/stenosis_threshold_sweep_20261120/`.
 - **Segmentation boundary metrics:** Added `backend/app/segmentation_metrics.py` (HD, HD95, ASSD, with spacing; 2D and 3D) and connected it to the research training evaluators. Re-scored the retained artery model's frozen predictions on 200 ARCADE validation images: Dice 0.8273 (reproduced), HD95 46.5 px, ASSD 6.05 px. Evidence: `reports/segmentation_boundary_metrics_20261120/`.

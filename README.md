@@ -169,9 +169,28 @@ Figures are research measurements on the stated cohort and are not clinical perf
 | :--- | :--- | :--- |
 | 3D coronary (ImageCAS, development validation) | Dice 0.7937, recall 0.7879 | 150 volumes on the prepared 128-voxel grid. |
 | 3D coronary (ASOCA, external reference) | Dice 0.3573, IoU 0.2201, HD95 21.48 mm | 40 expert-reference pairs on the native grid. Limited external generalization. One empty prediction counted as Dice 0. |
-| 2D artery and stenosis | Trained on ARCADE only | Not validated on other angiography sources. |
+| 2D artery and stenosis (app model) | Trained on ARCADE only | Not validated on other angiography sources. Other datasets are listed under Datasets and team contributions. |
 
 The two 3D scores come from different cohorts and grids and must not be compared directly. These values are shown on the application's **Model Evaluation** page. Dataset-level results and incomplete work: [measured-results report](reports/latest_measured_training_results.md). Not every dataset has completed training, and training remains paused.
+
+## Datasets and team contributions
+
+Figures are research measurements on the stated cohort and are not clinical performance. "In the app" means the model is connected to this application. The other work is separate research that is not connected to it.
+
+| Dataset | Modality | Work done | Result | In the app |
+| :--- | :--- | :--- | :--- | :--- |
+| ARCADE | 2D X-ray angiography | Trained: artery segments (syntax) and stenosis | Syntax union Dice 0.7321 on 300 test images | Yes |
+| ImageCAS | 3D coronary CTA | Trained | Development validation Dice 0.7937 | Yes |
+| ImageCAS-X | 3D coronary CTA | Trained variant | Not usable as an independent test, because its split shares identities with ImageCAS | No |
+| ASOCA | 3D coronary CTA | External check only | Dice 0.3573, HD95 21.48 mm | Check of the ImageCAS model |
+| DCA1 (also written DCA/ICA) | 2D X-ray angiography, 134 images | Trained by Kedar Muley: baseline U-Net and Attention Residual U-Net, plus centerline, diameter, stenosis severity, Grad-CAM and reports | Reported on 21 held-out images: Attention ResU-Net Dice 0.7699, U-Net Dice 0.7539 | No. His separate pipeline is on the `Kedar-muley` branch |
+| DCA1 | 2D X-ray angiography | External check of the frozen app model (not trained on DCA1) | Mean Dice 0.572 on 129 image and mask pairs | Check of the ARCADE model |
+| CADICA | 2D angiography videos | Partly trained: 2 epochs recorded, final test pending | Frozen-model external check: lesion recall 0.436, precision 0.176 | No |
+| Aorta (Aorta128, AortaSeg) | 3D CT and CTA | Baseline trained on pseudo-labels | Not expert-validated. 48 AortaSeg cases are quarantined | Working baseline, not validated |
+| Hepatic | 3D CT | 3D model trained | Not connected to the application | No |
+| Mendeley | 2D angiography frames | Not trained: too few frames remain after removing overlaps with the test split | None | No |
+
+Kedar Muley's DCA1 numbers come from his branch README and were not re-run here. His model files are not in the repository. DCA1 is a different dataset and split from the ARCADE model used in the app, so the two sets of 2D scores must not be compared directly.
 
 ## Project status
 

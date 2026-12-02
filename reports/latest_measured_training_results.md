@@ -19,4 +19,4 @@ Union-mask scores are supplementary binary vessel/lesion scores, not anatomical-
 
 ## Saved result artifacts
 
-- ARCADE syntax: [test_report.json](</Users/lingareddydhanushkumar/Desktop/Codex/ML/Artery Segmentation and Stenosis Detection using Advanced Deep Learning Techniques /output/colab_runs/20261014_syntax/models/individual/syntax/test_report.json>).
+- ARCADE syntax: [test_report.json](local file, not published).
