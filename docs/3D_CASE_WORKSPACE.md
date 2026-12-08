@@ -6,6 +6,7 @@ Research use only. One page per 3D case; every block reads the same case, source
 - Four panels: axial, coronal, sagittal and the 3D vessel surface, with one shared crosshair. Click a slice to place it; the other planes and a yellow ring on the 3D surface follow.
 - Scroll or arrow keys (Shift = 10) change slice; zoom buttons and drag pan; double-click recentres a panel; full-screen button; shared window/level presets, mask and attribution opacity. A "Single plane" layout keeps the earlier one-plane viewer.
 - Voxel and world (RAS mm) readout. `GET /api/cases/{case}/volumes/analyses/{run}/locate` converts between voxel indices and world coordinates using the saved source-grid affine.
+- Colours: the predicted segmentation is cyan and all stenosis candidates share one red colour, labelled C1, C2 and so on. Each candidate is a ring at its narrowest point, and the stretch of vessel used for its measurement (between its proximal and distal reference samples, about 2.5 mm around the path) is shaded red on the three slice views and the 3D surface. This marks what was measured. It is not a validated lesion extent. Use "Hide stenosis candidates" to remove the markers.
 - "Show in views" on a candidate, a per-path narrowest point or a predicted component moves all views (and the curved-reformation path) to that place.
 - Slices are rendered on demand from the saved full-resolution source; the decoded volume is cached per study, so scrolling takes milliseconds after the first slice.
 

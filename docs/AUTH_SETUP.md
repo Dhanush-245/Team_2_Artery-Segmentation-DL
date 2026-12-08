@@ -61,6 +61,36 @@ If email delivery is not configured, password recovery is unavailable;
 the app does not pretend to send a message. Keep credentials in the environment
 or a secret manager. Use a dedicated test account and provider sandbox to verify
 delivery and redirects before exposing the app beyond local development.
+## Password rules
+
+One rule applies to sign-up, password reset and password change: 12 to 128 characters, starting with a capital letter, with at least one lowercase letter, one number and one special symbol (for example `! @ # $`). The sign-up and reset forms show a live checklist.
+
+## Open sign-up and role requests
+
+By default production stays invitation-only. Setting `CV_OPEN_SIGNUP=1` lets anyone create an account from the sign-up page. A new account is always a **Viewer**. Administrators receive an in-app notification for each new account.
+
+A Viewer can ask for a different role from the profile page. The roles that can be requested are researcher, doctor, clinician and ML engineer; administrator and technician cannot be requested. Administrators are notified and see the request under Users in the administrator console, where they approve or decline it with a note. Approving changes the role; declining leaves it unchanged.
+
+Use open sign-up only for demonstrations or a controlled pilot, and turn it off afterwards.
+
+## Password reset flow
+
+1. Enter the account email on the forgot-password page.
+2. Enter the six-digit code. It is checked before anything else happens.
+3. A panel then offers to choose a new password (the password rules apply) or to skip and sign in with the code.
+
+Code limits are listed under "Password reset delivery". With `CV_RESET_CODE_TO_ADMINS=1` the code is also sent to administrators as an in-app notification, so a demonstration works when email is not configured. This lets administrators see reset codes. Leave it off outside a demonstration.
+
+## Demonstration-only settings
+
+| Variable | Default | Effect |
+| :--- | :--- | :--- |
+| `CV_OPEN_SIGNUP` | `0` | `1` allows open sign-up as a Viewer (see above). |
+| `CV_RESET_CODE_TO_ADMINS` | `0` | `1` also sends password-reset codes to administrators as notifications. |
+| `CV_MFA_EXEMPT_EMAILS` | empty | Comma-separated emails that skip the administrator authenticator code. Intended for a shared demo administrator only. Never list a real administrator. |
+
+All three are passed through `compose.yaml` and are off by default. Remove them before any real deployment.
+
 # Local prototype sign-in convenience
 
 In the local prototype, **Remember me** is selected by default. When `CV_LOCAL_DEMO_SESSIONS=1` is set in the local backend `.env`, a remembered password login or social login lasts 30 days. Without that setting, sessions last eight hours. Sign out, password changes, account suspension, and session expiry still invalidate access.

@@ -45,13 +45,13 @@ The original image is always kept. Preparation creates a derived copy and never 
 | :--- | :--- |
 | **Cases and uploads** | De-identified cases, metadata, DICOM frame or PDF page selection, ROI cropping, previews, case-level sharing. The 2D image form and the 3D volume form are available directly in a case's Assets tab (and in Data & Uploads) for roles that may upload. |
 | **Preprocessing** | Standard, noise reduction, contrast enhancement, or both. Originals and processing records are retained. |
-| **AI analysis** | 2D artery segmentation with suspected-stenosis candidates; 3D coronary and aorta segmentation with linked MPR, surface and CPR views. |
+| **AI analysis** | 2D artery segmentation with suspected-stenosis candidates; 3D coronary and aorta segmentation with linked MPR, surface and CPR views. In the 3D views the segmentation is cyan and every stenosis candidate is red, with its measured stretch shaded on the slices and the surface. |
 | **Explainable AI** | Grad-CAM, Grad-CAM++ and occlusion maps with deletion, insertion and randomization sanity checks. A gallery shows the saved heatmaps. |
 | **Reports and exports** | A case chooser covers 2D and 3D cases. Each report is an immutable version, exported as PDF, CSV, JSON or an Evidence ZIP. Reports repeat a saved run and never re-run the model. |
 | **Expert review** | Doctor decisions and severity are stored separately from model output. Saved mask corrections never overwrite the original model mask. |
 | **Model registry** | Active model, release provenance, training scope, evaluation results and live monitoring for administrators. The Evaluation Explorer lists every recorded report with its checkpoint hash, including external ASOCA runs, an unconfirmed operating-point candidate and a ten-case 3D Grad-CAM faithfulness re-test, each labelled as research evidence. |
 | **Operations** | Administrator console: readiness, request and error rates, memory and storage gauges, live API traffic by route, trends over 1, 6 or 24 hours, searchable event log with CSV export, alert channels and test alerts. |
-| **Access control** | Role-specific actions, assigned cases by default, optional shared team workspace, audit log, time-based authenticator enrollment. |
+| **Access control** | Role-specific actions, assigned cases by default, optional shared team workspace, audit log, time-based authenticator enrollment. Password rules, six-digit password reset, and optional open sign-up as a Viewer with administrator-approved role requests ([setup](docs/AUTH_SETUP.md)). |
 | **Demonstrations** | Clearly labelled synthetic known-truth fixtures with an expected-versus-actual evidence manifest ([policy](docs/DEMONSTRATION_EVIDENCE.md)). |
 
 ## Supported analyses
